@@ -1,3 +1,7 @@
+## 2026-12-02
+
+- fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `html-proxy` 0.5.48.
+
 ## 2026-11-30
 
 - fleet-version-pin-sync: 5 registry version pin(s) set to the version the service runs, which is also its repository main: `domain-backlink-profile` 0.3.16, `fleet-activity` 0.7.2, `infrastructure-fetch-cache` 0.3.82, `linkedin-attributes` 0.1.1, `site-capsule` 0.4.7.
