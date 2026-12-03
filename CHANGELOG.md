@@ -1,3 +1,7 @@
+## 2026-12-03
+
+- fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `site-capsule` 0.4.8.
+
 ## 2026-12-02
 
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `html-proxy` 0.5.48.
