@@ -602,10 +602,11 @@ class TestPrivateServiceContract(unittest.TestCase):
     def test_every_catalog_projection_starts_from_the_shared_private_filter(self):
         public = dict(PARENT_FIXTURE)
         private = dict(self.ENTRY)
-        self.assertEqual(generate.catalog_entries([public, private]), [public])
+        self.assertEqual(generate.catalog_entries([public, private, self.CAPSULE]), [public])
         for name, projection in generate.PROJECTIONS.items():
-            projected = [value for value in (projection(entry) for entry in generate.catalog_entries([public, private])) if value is not None]
+            projected = [value for value in (projection(entry) for entry in generate.catalog_entries([public, private, self.CAPSULE])) if value is not None]
             self.assertNotIn("fleet-build-broker", str(projected), name)
+            self.assertNotIn("fleet-capsule", str(projected), name)
 
     def test_public_mirror_omits_the_private_record(self):
         with tempfile.TemporaryDirectory() as tmp:
