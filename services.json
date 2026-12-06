@@ -16579,6 +16579,7 @@
     "trl_assessor": "claude-sonnet-5-mcp-phase2",
     "host_port": 18313,
     "container_port": 18313,
+    "proxy_read_timeout": "24h",
     "mcp_ready": true,
     "mcp_tool_count": 1,
     "mcp_assessed_at": "2026-08-07T11:47:15.89009327Z",
@@ -16591,8 +16592,7 @@
       "runs": 1,
       "confidence": "low",
       "measured_at": "2026-10-28"
-    },
-    "proxy_read_timeout": "24h"
+    }
   },
   {
     "id": "fleet-md",
@@ -27144,5 +27144,19 @@
     "deployment_mode": "iac-rendered",
     "host_port": 18100,
     "container_port": 5001
+  },
+  {
+    "id": "fleet-capsule",
+    "name": "Fleet Capsule",
+    "description": "Independent private retained website capture corpus.",
+    "category": "archive",
+    "kind": "container",
+    "language": "go",
+    "runtime": "systemd",
+    "visibility": "private",
+    "cluster": "0own",
+    "deployment_mode": "iac-rendered",
+    "host_port": 18100,
+    "container_port": 18339
   }
 ]

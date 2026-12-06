@@ -176,15 +176,20 @@ def validate_private_service_entry(entry: dict) -> None:
             sys.exit(f"ERROR: private service {field} must be a non-empty string")
     if entry["visibility"] != "private":
         sys.exit("ERROR: private service visibility must be 'private'")
-    if entry["cluster"] != "0mcp":
-        sys.exit("ERROR: private service cluster must explicitly be '0mcp'")
+    # The 0own Capsule is a systemd-managed Docker instance, with no public
+    # endpoint. Keep this exception tied to its exact identity and placement.
+    capsule = entry["id"] == "fleet-capsule"
+    if entry["cluster"] != ("0own" if capsule else "0mcp"):
+        sys.exit("ERROR: private service cluster does not match its approved placement")
     if entry["deployment_mode"] != "iac-rendered":
         sys.exit(
             "ERROR: private service deployment_mode must explicitly be "
             "'iac-rendered' so generic fleet-runner compose deployment is blocked"
         )
-    if entry["kind"] != "container" or entry["runtime"] != "compose":
-        sys.exit("ERROR: private service must use the reviewed container/compose deployment shape")
+    if entry["kind"] != "container" or entry["runtime"] != ("systemd" if capsule else "compose"):
+        sys.exit("ERROR: private service must use its reviewed container/runtime deployment shape")
+    if capsule and (entry["language"] != "go" or entry["host_port"] != 18100 or entry["container_port"] != 18339):
+        sys.exit("ERROR: fleet-capsule must use its reviewed language and private ports")
     if entry["language"] not in LANG_VALUES:
         sys.exit(f"ERROR: private service language must be one of {sorted(LANG_VALUES)}")
     for field in ("host_port", "container_port"):
