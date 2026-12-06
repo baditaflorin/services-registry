@@ -155,7 +155,7 @@ def validate_private_service_entry(entry: dict) -> None:
     This mirrors schema/private-services.v1.json at the generator boundary,
     where CI already validates every source record without installing a JSON
     Schema dependency. Private services are intentionally independent of the
-    topic-derived public catalog and must declare the one reviewed cluster.
+    topic-derived public catalog and must match its reviewed cluster/runtime.
     """
     if not isinstance(entry, dict):
         sys.exit("ERROR: private service entry must be an object")
@@ -1509,7 +1509,7 @@ def build(overrides: dict) -> list[dict]:
         seen[entry["id"]] = entry
 
     # This is deliberately not an $external entry: private services are
-    # first-party, runner-managed workloads with an explicit private
+    # first-party workloads with an explicit private
     # deployment lane. Their source records carry no public URLs or auth
     # metadata, declare the IaC-owned lifecycle that generic runner deploy
     # must reject before runtime operations, and all public projections drop
