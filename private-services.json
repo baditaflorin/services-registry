@@ -12,5 +12,19 @@
     "deployment_mode": "iac-rendered",
     "host_port": 18100,
     "container_port": 5001
+  },
+  {
+    "id": "fleet-capsule",
+    "name": "Fleet Capsule",
+    "description": "Independent private retained website capture corpus.",
+    "category": "archive",
+    "kind": "container",
+    "language": "go",
+    "runtime": "systemd",
+    "visibility": "private",
+    "cluster": "0own",
+    "deployment_mode": "iac-rendered",
+    "host_port": 18100,
+    "container_port": 18339
   }
 ]

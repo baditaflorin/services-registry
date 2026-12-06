@@ -67,11 +67,11 @@
     "visibility": {
       "type": "string",
       "enum": ["public", "private"],
-      "description": "Public is the default catalog and gateway lane. Private is an explicit direct-mTLS deployment lane: its record must omit all URL, auth, endpoint, and source-location fields, declare cluster=0mcp, and is excluded from every catalog/projection output."
+      "description": "Public is the default catalog and gateway lane. Private records omit URL, auth, endpoint, and source-location fields and are excluded from catalog projections; each private service has an explicitly reviewed placement and runtime."
     },
     "cluster": {
       "type": "string",
-      "description": "Explicit runner placement target. Private services must declare the only approved private cluster, 0mcp; endpoint transport details are held in root-owned Builder state rather than this registry."
+      "description": "Explicit runner placement target. Private service placement is reviewed per service; endpoint transport details are held in root-owned Builder state rather than this registry."
     },
     "deployment_mode": {
       "type": "string",

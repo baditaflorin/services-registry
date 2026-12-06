@@ -45,13 +45,13 @@
         "enum": ["go", "node", "python", "rust", "c", "html", "wasm", "other"]
       },
       "runtime": {
-        "const": "compose"
+        "enum": ["compose", "systemd"]
       },
       "visibility": {
         "const": "private"
       },
       "cluster": {
-        "const": "0mcp"
+        "enum": ["0mcp", "0own"]
       },
       "deployment_mode": {
         "const": "iac-rendered",
@@ -67,6 +67,11 @@
         "minimum": 1,
         "maximum": 65535
       }
-    }
+    },
+    "allOf": [{
+      "if": {"properties": {"id": {"const": "fleet-capsule"}}, "required": ["id"]},
+      "then": {"properties": {"cluster": {"const": "0own"}, "runtime": {"const": "systemd"}, "language": {"const": "go"}, "host_port": {"const": 18100}, "container_port": {"const": 18339}}},
+      "else": {"properties": {"cluster": {"const": "0mcp"}, "runtime": {"const": "compose"}}}
+    }]
   }
 }

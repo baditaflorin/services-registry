@@ -498,9 +498,17 @@ class TestPrivateServiceContract(unittest.TestCase):
         "container_port": 5001,
     }
 
+    CAPSULE = {
+        "id": "fleet-capsule", "name": "Fleet Capsule",
+        "description": "Independent private retained website capture corpus.",
+        "category": "archive", "kind": "container", "language": "go",
+        "runtime": "systemd", "visibility": "private", "cluster": "0own",
+        "deployment_mode": "iac-rendered", "host_port": 18100, "container_port": 18339,
+    }
+
     def test_checked_in_private_record_is_schema_shaped_and_explicitly_placed(self):
         entries = generate.load_private_services()
-        self.assertEqual(entries, [self.ENTRY])
+        self.assertEqual(entries, [self.ENTRY, self.CAPSULE])
         generate.validate_private_cluster_placements(entries)
 
         placement = json.loads((Path(generate.ROOT) / "clusters.json").read_text())
@@ -509,6 +517,7 @@ class TestPrivateServiceContract(unittest.TestCase):
             {
                 "placement": {
                     "fleet-build-broker": "0mcp",
+                    "fleet-capsule": "0own",
                     "country-iso-matcher": "lv3",
                     "reverse-dns": "lv3",
                     "github-app-token-broker": "domainscope",
@@ -528,7 +537,7 @@ class TestPrivateServiceContract(unittest.TestCase):
         self.assertFalse(item["additionalProperties"])
         self.assertEqual(set(item["required"]), generate.PRIVATE_SERVICE_REQUIRED_FIELDS)
         self.assertEqual(item["properties"]["visibility"], {"const": "private"})
-        self.assertEqual(item["properties"]["cluster"], {"const": "0mcp"})
+        self.assertEqual(item["properties"]["cluster"], {"enum": ["0mcp", "0own"]})
         self.assertEqual(item["properties"]["deployment_mode"]["const"], "iac-rendered")
 
         schema_v1 = json.loads((Path(generate.ROOT) / "schema/v1.json").read_text())
@@ -560,6 +569,15 @@ class TestPrivateServiceContract(unittest.TestCase):
         with self.assertRaises(SystemExit):
             generate.validate_private_service_entry(bad)
 
+    def test_capsule_is_exactly_placed_and_managed(self):
+        generate.validate_private_service_entry(self.CAPSULE)
+        for bad in (dict(self.CAPSULE, cluster="0mcp"), dict(self.CAPSULE, runtime="compose"),
+                    dict(self.CAPSULE, host_port=18101), dict(self.CAPSULE, container_port=18338),
+                    dict(self.CAPSULE, id="other-private-service")):
+            with self.assertRaises(SystemExit):
+                generate.validate_private_service_entry(bad)
+        self.assertEqual(generate.catalog_entries([self.CAPSULE]), [])
+
     def test_rejects_missing_or_non_iac_rendered_deployment_mode(self):
         missing = dict(self.ENTRY)
         missing.pop("deployment_mode")
@@ -584,10 +602,11 @@ class TestPrivateServiceContract(unittest.TestCase):
     def test_every_catalog_projection_starts_from_the_shared_private_filter(self):
         public = dict(PARENT_FIXTURE)
         private = dict(self.ENTRY)
-        self.assertEqual(generate.catalog_entries([public, private]), [public])
+        self.assertEqual(generate.catalog_entries([public, private, self.CAPSULE]), [public])
         for name, projection in generate.PROJECTIONS.items():
-            projected = [value for value in (projection(entry) for entry in generate.catalog_entries([public, private])) if value is not None]
+            projected = [value for value in (projection(entry) for entry in generate.catalog_entries([public, private, self.CAPSULE])) if value is not None]
             self.assertNotIn("fleet-build-broker", str(projected), name)
+            self.assertNotIn("fleet-capsule", str(projected), name)
 
     def test_public_mirror_omits_the_private_record(self):
         with tempfile.TemporaryDirectory() as tmp:

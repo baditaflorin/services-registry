@@ -155,7 +155,7 @@ def validate_private_service_entry(entry: dict) -> None:
     This mirrors schema/private-services.v1.json at the generator boundary,
     where CI already validates every source record without installing a JSON
     Schema dependency. Private services are intentionally independent of the
-    topic-derived public catalog and must declare the one reviewed cluster.
+    topic-derived public catalog and must match its reviewed cluster/runtime.
     """
     if not isinstance(entry, dict):
         sys.exit("ERROR: private service entry must be an object")
@@ -176,15 +176,20 @@ def validate_private_service_entry(entry: dict) -> None:
             sys.exit(f"ERROR: private service {field} must be a non-empty string")
     if entry["visibility"] != "private":
         sys.exit("ERROR: private service visibility must be 'private'")
-    if entry["cluster"] != "0mcp":
-        sys.exit("ERROR: private service cluster must explicitly be '0mcp'")
+    # The 0own Capsule is a systemd-managed Docker instance, with no public
+    # endpoint. Keep this exception tied to its exact identity and placement.
+    capsule = entry["id"] == "fleet-capsule"
+    if entry["cluster"] != ("0own" if capsule else "0mcp"):
+        sys.exit("ERROR: private service cluster does not match its approved placement")
     if entry["deployment_mode"] != "iac-rendered":
         sys.exit(
             "ERROR: private service deployment_mode must explicitly be "
             "'iac-rendered' so generic fleet-runner compose deployment is blocked"
         )
-    if entry["kind"] != "container" or entry["runtime"] != "compose":
-        sys.exit("ERROR: private service must use the reviewed container/compose deployment shape")
+    if entry["kind"] != "container" or entry["runtime"] != ("systemd" if capsule else "compose"):
+        sys.exit("ERROR: private service must use its reviewed container/runtime deployment shape")
+    if capsule and (entry["language"] != "go" or entry["host_port"] != 18100 or entry["container_port"] != 18339):
+        sys.exit("ERROR: fleet-capsule must use its reviewed language and private ports")
     if entry["language"] not in LANG_VALUES:
         sys.exit(f"ERROR: private service language must be one of {sorted(LANG_VALUES)}")
     for field in ("host_port", "container_port"):
@@ -1504,7 +1509,7 @@ def build(overrides: dict) -> list[dict]:
         seen[entry["id"]] = entry
 
     # This is deliberately not an $external entry: private services are
-    # first-party, runner-managed workloads with an explicit private
+    # first-party workloads with an explicit private
     # deployment lane. Their source records carry no public URLs or auth
     # metadata, declare the IaC-owned lifecycle that generic runner deploy
     # must reject before runtime operations, and all public projections drop
