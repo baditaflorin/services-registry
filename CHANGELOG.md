@@ -1,3 +1,7 @@
+## 2026-12-07
+
+- fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `hub-scrapetheworld-org` 0.29.13, `office-locations` 2.7.33.
+
 ## 2026-12-06
 
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `capture-store` 1.2.19.
