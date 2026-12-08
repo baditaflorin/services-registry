@@ -1,3 +1,7 @@
+## 2026-12-08
+
+- fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `customer-logos` 3.8.17, `site-capsule` 0.5.1.
+
 ## 2026-12-07
 
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `crlf-tester` 1.5.16.
