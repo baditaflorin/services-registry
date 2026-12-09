@@ -126,6 +126,65 @@ class TestStaleTargets(unittest.TestCase):
         self.assertIsNone(vps.stale_targets(["a: changed ['version']"], targets))                              # version alone is the pin itself: wrong value, not stale
 
 
+class TestGenerateOnly(unittest.TestCase):
+    """2026-12-08 12:23Z: `generate.py --only` stopped with "expected exactly one generated entry for 'domain-podcast-presence'; found 0" because the
+    GitHub topic search it builds from did not return one just-pushed repo for that call; the next run, six hours later, needed no change."""
+
+    MISSING = RuntimeError("/usr/bin/python3 bin/generate.py --only a,b…: exit 1: WARN: duplicate slug smuggling-probe (kept first)\n"
+                           "ERROR: expected exactly one generated entry for 'b'; found 0\n")
+
+    def _generate(self, answers, **kw):
+        calls, sleeps = [], []
+
+        def fake(cmd, cwd=None, check=True, **_):
+            calls.append((cmd, cwd))
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return mock.Mock(stdout=a, returncode=0)
+
+        with mock.patch.object(vps, "run", fake), mock.patch.object(vps.time, "sleep", sleeps.append):
+            try:
+                result = vps.generate_only("/w", {"b": "2", "a": "1"}, **kw)
+            except RuntimeError as exc:
+                result = exc
+        return result, calls, sleeps
+
+    def test_a_row_missing_from_the_build_is_looked_for_again_after_a_pause(self):
+        result, calls, sleeps = self._generate([self.MISSING, self.MISSING, "built"], wait_s=300)
+        self.assertEqual(result.stdout, "built")
+        self.assertEqual(sleeps, [300, 300])
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(calls[0][0][-3:], ["bin/generate.py", "--only", "a,b"])  # sorted ids, one build
+        self.assertEqual(calls[0][1], "/w")
+
+    def test_no_pause_when_the_first_build_is_complete(self):
+        result, calls, sleeps = self._generate(["built"])
+        self.assertEqual((result.stdout, len(calls), sleeps), ("built", 1, []))
+
+    def test_a_row_still_missing_after_the_retries_fails_as_before(self):
+        result, calls, sleeps = self._generate([self.MISSING] * 3, retries=2, wait_s=5)
+        self.assertIs(result, self.MISSING)
+        self.assertEqual((len(calls), sleeps), (3, [5, 5]))  # no pause after the last look
+        result, calls, sleeps = self._generate([self.MISSING], retries=0)
+        self.assertIs(result, self.MISSING)
+        self.assertEqual((len(calls), sleeps), (1, []))
+
+    def test_any_other_failure_is_not_retried(self):
+        other = RuntimeError("bin/generate.py…: exit 1: ERROR: expected exactly one existing entry for 'a'; found 0")
+        result, calls, sleeps = self._generate([other, "built"])
+        self.assertIs(result, other)
+        self.assertEqual((len(calls), sleeps), (1, []))
+        crash = RuntimeError("bin/generate.py…: exit 1: Traceback (most recent call last): KeyError: 'category'")
+        result, calls, sleeps = self._generate([crash, "built"])
+        self.assertIs(result, crash)
+        self.assertEqual((len(calls), sleeps), (1, []))
+
+    def test_the_marker_is_the_text_generate_py_raises(self):
+        source = (Path(__file__).resolve().parent / "generate.py").read_text()
+        self.assertIn(f'raise ValueError(f"{vps.GENERATE_MISSING_ROW} {{service_id!r}}; found {{len(new_matches)}}")', source)
+
+
 class TestWaitAndMergeAndResume(unittest.TestCase):
     OK = json.dumps({"statuses": [{"context": c, "state": "success"} for c in vps.CI_CONTEXTS]})
 

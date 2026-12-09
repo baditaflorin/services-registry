@@ -17,7 +17,8 @@ What a run does (one at a time, flock in the unit; PAUSE file in the state direc
      a pin that EXISTS is raised only when ghcr.io/baditaflorin/<id or repo>:<version> exists (the preflight image
      check, which deploy-pool placement treats as blocking, must not turn red); a MISSING pin is added either way
      (no version is already the worse failure);
-  4. --apply: set those pins in overrides.json (in place, every other byte kept), `generate.py --only <ids>`,
+  4. --apply: set those pins in overrides.json (in place, every other byte kept), `generate.py --only <ids>` (looked at
+     again, twice at most, 5 minutes apart, when its GitHub topic search misses a requested row: see generate_only),
      assert services.json changed in exactly those rows and only in `version`, run the version-regression check and
      the unit tests, then branch, commit, push, open a pull request, wait for its Woodpecker statuses and merge it
      pinned to the tested head. A red CI leaves the pull request open and the run fails.
@@ -46,6 +47,9 @@ CI_CONTEXTS = ("ci/woodpecker/pr/woodpecker", "ci/woodpecker/push/woodpecker")
 SEMVER = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?")
 VERSION_LINE = re.compile(r'^version:\s*["\']?([^"\'\s#]+)', re.M)
 PIN_LINE = re.compile(r'\n    "version": "[^"]*",?')
+GENERATE_MISSING_ROW = "expected exactly one generated entry for"  # bin/generate.py merge_selected_entry
+GENERATE_RETRIES = 2
+GENERATE_RETRY_WAIT_S = 300
 
 
 # ── pure helpers (unit-tested) ────────────────────────────────────────────────
@@ -268,6 +272,26 @@ def image_exists(names, version):
     return False
 
 
+def generate_only(workdir, ids, retries=GENERATE_RETRIES, wait_s=GENERATE_RETRY_WAIT_S):
+    """`generate.py --only <ids>`, run again when the build lacks a requested row.
+
+    generate.py builds the catalogue from `gh repo list --topic mesh-<m>` (a GitHub search) and `--only` refuses to go on unless it built exactly one row
+    per requested id. 2026-12-08 12:23Z: 100 repos had been pushed in the previous three hours (a fleet-wide go-common roll), the search did not return
+    go_domain_podcast_presence for one call (pushed 55 minutes earlier; it was back on every later call: 222 repos, stable), the unit failed and two alerts
+    fired until the next run, six hours later, which needed no change. generate.py exits before it writes anything in that case, so a second look after
+    a pause is clean. Any other failure, and a row that is still missing after `retries` more looks, fails as before."""
+    cmd = [sys.executable, "bin/generate.py", "--only", ",".join(sorted(ids))]
+    for attempt in range(retries + 1):
+        try:
+            return run(cmd, cwd=workdir)
+        except RuntimeError as exc:
+            if GENERATE_MISSING_ROW not in str(exc) or attempt == retries:
+                raise
+            line = next(l for l in str(exc).splitlines() if GENERATE_MISSING_ROW in l)
+            print(f"generate.py: {line.strip()}; looking again in {wait_s}s ({attempt + 1} of {retries})", file=sys.stderr)
+            time.sleep(wait_s)
+
+
 def wait_and_merge(workdir, number, head, timeout_s):
     deadline = time.time() + timeout_s
     while time.time() < deadline:
@@ -379,7 +403,7 @@ def main(argv=None):
         skipped_stale = {}
         for _attempt in range(3):
             (wd / "overrides.json").write_text(set_pins(original_overrides, targets))
-            run([sys.executable, "bin/generate.py", "--only", ",".join(sorted(targets))], cwd=wd)
+            generate_only(wd, targets)
             problems = version_only_change(old_services, json.loads((wd / "services.json").read_text()), targets)
             if not problems:
                 break
