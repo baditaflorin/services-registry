@@ -31,6 +31,13 @@ only `version` in exactly those rows â†’ version-regression check + unit tests â
 pull request, wait for Woodpecker on that head, squash-merge pinned to it. A red CI leaves the pull request open and
 fails the unit; no new pull request is opened while one is open.
 
+`generate.py` builds the catalogue from a GitHub topic search and `--only` stops when the build lacks a requested row
+(`expected exactly one generated entry for '<id>'; found 0`) before it writes anything. After a push burst the search can miss a
+repo for one call (2026-12-08 12:23Z, after a fleet-wide go-common roll: unit failed, two alerts, healed at the next run with no
+change). The run therefore looks again, up to 2 more times 5 minutes apart (`GENERATE_RETRIES`, `GENERATE_RETRY_WAIT_S`), and
+fails as before if the row is still missing, or on any other error. If it keeps failing, check the repo's `mesh-*` topic and
+visibility first (`gh repo list baditaflorin --topic mesh-<mesh> --limit 500 --json name`).
+
 Metrics (`fleet_version_pins{state}` = ok / stale / missing / skipped, `fleet_version_pin_sync_success`,
 `..._applied`, `..._last_run_timestamp_seconds`) go to the node_exporter textfile.
 
