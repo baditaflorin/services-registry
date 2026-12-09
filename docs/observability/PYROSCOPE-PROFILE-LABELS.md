@@ -34,7 +34,6 @@ Logical hosts, as `host-placement-policy.json` names them:
 | `0mcp-runtime-general` | 0mcp (cluster `lv3`) |
 | `infer-runtime` | 0infer |
 | `0own-runtime` | 0own |
-| `0pipe-runtime` | 0pipe |
 | `domainscope-runtime` | domainscope |
 
 ## Queries
