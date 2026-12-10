@@ -252,6 +252,10 @@
       "enum": ["api_per_ip", "allowlisted-sources-exempt"],
       "description": "Gateway per-IP rate limit on the vhost's catchall location. Absent or 'api_per_ip' renders limit_req zone=api_per_ip. 'allowlisted-sources-exempt' renders none and is valid only for a keystore-gated, network_exposure='gateway-ip-allowlisted' service, whose allow/deny block admits fleet hosts alone; a remote runtime host sends all of its pool replicas from one egress address, so a per-IP bucket throttled them against each other. Kept out of services-public.json."
     },
+    "gateway_login_rate_limit": {
+      "type": "boolean",
+      "description": "Opt in to a per-client limit of 6 requests per minute, burst 5, on exactly POST /api/login. Requires auth.type=none and cors=false; application-side authentication remains mandatory. A public path prefix covering /api/login is prohibited. Requires an installed fleet-runner version that supports this option and a trusted client-IP chain. Private operational metadata."
+    },
     "large_client_header_buffers": {
       "type": "string",
       "enum": ["2 32k", "4 32k", "2 64k", "4 64k"],

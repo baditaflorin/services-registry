@@ -932,6 +932,24 @@ def validate_gateway_rate_limit(entry: dict) -> None:
         )
 
 
+def validate_gateway_login_rate_limit(entry: dict) -> None:
+    """Keep the opt-in renderer limit on the public app-auth catchall."""
+    if "gateway_login_rate_limit" not in entry:
+        return
+    value = entry["gateway_login_rate_limit"]
+    service_id = entry.get("id", "<unknown>")
+    if not isinstance(value, bool):
+        sys.exit(f"ERROR: {service_id} gateway_login_rate_limit must be boolean")
+    if not value:
+        return
+    auth = entry.get("auth")
+    if not isinstance(auth, dict) or auth.get("type") != "none" or entry.get("cors") is not False:
+        sys.exit(f"ERROR: {service_id} gateway_login_rate_limit requires auth.type='none' and cors=false")
+    for prefix in entry.get("public_path_prefixes", []):
+        if "/api/login".startswith(prefix):
+            sys.exit(f"ERROR: {service_id} public path prefix {prefix!r} bypasses the login limit")
+
+
 def make_entry(repo: dict, by_slug: dict, rules: list[dict]) -> dict | None:
     topics = normalize_topics(repo.get("repositoryTopics") or [])
     mesh = mesh_of(topics)
@@ -1111,6 +1129,9 @@ def make_entry(repo: dict, by_slug: dict, rules: list[dict]) -> dict | None:
               # cache). validate_gateway_rate_limit() above refuses it on any
               # vhost the internet can reach. Operational metadata; not public.
               "gateway_rate_limit",
+              # Opt-in, application-authenticated vhost login limit. This
+              # metadata does not make the service public or provide auth.
+              "gateway_login_rate_limit",
               # Gateway skip of the keystore check for a request that carries
               # a JWT-SVID (fleet-runner nginx-render -> GatewayJWTSkip,
               # conf.d/_gw_jwt_skip.conf). The upstream must verify the JWT
@@ -1527,6 +1548,7 @@ def build(overrides: dict) -> list[dict]:
         validate_public_path_prefixes(entry)
         validate_cors(entry)
         validate_gateway_rate_limit(entry)
+        validate_gateway_login_rate_limit(entry)
         validate_gateway_jwt_skip(entry)
     apply_ci_resources(entries)
     return entries

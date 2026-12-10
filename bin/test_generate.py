@@ -847,6 +847,38 @@ class TestGatewayRateLimit(unittest.TestCase):
         self.assertNotIn("gateway_rate_limit", generate.PUBLIC_FIELDS)
 
 
+class TestGatewayLoginRateLimit(unittest.TestCase):
+    BASE = {"id": "example", "auth": {"type": "none"}, "cors": False}
+
+    def test_opt_in_and_default(self):
+        for value in (True, False):
+            generate.validate_gateway_login_rate_limit({**self.BASE, "gateway_login_rate_limit": value})
+        generate.validate_gateway_login_rate_limit({"id": "example"})
+        generate.validate_gateway_login_rate_limit({**self.BASE, "gateway_login_rate_limit": True,
+                                                    "public_path_prefixes": ["/webhook"]})
+
+    def test_rejects_unsafe_or_invalid(self):
+        for change in (
+            {"gateway_login_rate_limit": "true"},
+            {"gateway_login_rate_limit": None},
+            {"gateway_login_rate_limit": True, "auth": {"type": "api_key"}},
+            {"gateway_login_rate_limit": True, "cors": True},
+            {"gateway_login_rate_limit": True, "public_path_prefixes": ["/api/"]},
+            {"gateway_login_rate_limit": True, "public_path_prefixes": ["/api/login"]},
+        ):
+            with self.subTest(change=change), self.assertRaises(SystemExit):
+                generate.validate_gateway_login_rate_limit({**self.BASE, **change})
+
+    def test_kept_out_of_public_projection(self):
+        self.assertNotIn("gateway_login_rate_limit", generate.PUBLIC_FIELDS)
+
+    def test_override_is_preserved(self):
+        repo = {"name": "go-login-example", "url": "https://github.com/example/go-login-example",
+                "description": "fixture", "repositoryTopics": [{"name": "mesh-0exec"}]}
+        entry = generate.make_entry(repo, {"login-example": {"gateway_login_rate_limit": True}}, [])
+        self.assertIs(entry["gateway_login_rate_limit"], True)
+
+
 class TestGatewayJwtSkip(unittest.TestCase):
     BASE = {
         "id": "infrastructure-fetch-cache",
