@@ -1,5 +1,7 @@
 ## 2026-12-10
 
+- Permit explicit pinned placement in the host placement policy schema; host authorization remains unchanged.
+
 - Old 0own address removed from the registry allow lists: `88.198.68.213/32` is gone from `allowed_source_ips` of `apikey-service`, `fleet-secrets` and `infrastructure-fetch-cache` (`overrides.json`, and `services.json` rebuilt with `bin/generate.py --only apikey-service,fleet-secrets,infrastructure-fetch-cache`). The Hetzner server 0own (#3076934) was cancelled in Robot on 2026-12-10 and Hetzner may hand the address to someone else; its successor 0own2 (`65.109.98.60/32`) was already in each list. The three live gateway vhosts lost the `allow` line the same day, so a render now matches them (`fleet-runner nginx-render --exact-filter apikey-service,fleet-secrets,infrastructure-fetch-cache`, read-only: 0 changed, 10 same; with the previous registry 3 changed, each by that one `allow` line).
 
 ## 2026-12-09

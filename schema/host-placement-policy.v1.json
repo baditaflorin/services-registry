@@ -24,7 +24,7 @@
         "state": {"enum": ["active", "restricted", "maintenance", "build-only"]},
         "roles": {"type": "array", "minItems": 1, "items": {"type": "string"}, "uniqueItems": true},
         "allowed_runtimes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
-        "allowed_placement": {"type": "array", "items": {"enum": ["replicable"]}, "uniqueItems": true},
+        "allowed_placement": {"type": "array", "items": {"enum": ["replicable", "pinned"]}, "uniqueItems": true},
         "allowed_service_ids": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "uniqueItems": true}
       }
     }
