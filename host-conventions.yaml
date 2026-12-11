@@ -102,21 +102,22 @@ container_defaults:
     APIKEY_SERVICE_URL: "http://host.docker.internal:18021"
     # Default log level. Per-service overrides via overrides.json.
     LOG_LEVEL: "info"
-    # go-common/proxysupplier's default outbound-egress mode. Fleet audit
-    # 2026-08-27 found 164 proxy_egress:true services carrying
-    # WEBSHARE_API_KEY but no PROXY_SUPPLIER override, so they fell back
-    # to the old naive shared p.webshare.io rotating gateway (single opaque
-    # IP pool, no per-IP cooldown) instead of proxysupplier's
-    # webshare_direct mode (deterministic round-robin across Webshare's
-    # full IP list + per-IP failure cooldown, already proven in
-    # go-search-duck-go against the DDG bot-detection incident). That gap
-    # produced intermittent 10-20s hangs -> upstream 502/504s on a
-    # meaningful fraction of requests (observed live on cdn-detector,
-    # domain-cms-version, domain-martech-stack). Safe as a fleet-wide
-    # default: NewFromConfig's webshare_direct case falls back to a no-op
-    # supplier when WEBSHARE_API_KEY is empty, so this is inert for every
-    # service that doesn't have proxy_egress:true.
-    PROXY_SUPPLIER: "webshare_direct"
+    # go-common/proxysupplier's default outbound-egress mode. Keep this as
+    # Compose interpolation so the per-service .env can select its declared
+    # supplier (including env for the shared proxy bundle or webshare_multi
+    # for the proxy service). A literal value here overrides .env and masks
+    # those opt-ins. The fallback stays webshare_direct: the 2026-08-27 fleet
+    # audit found 164 proxy_egress:true services carrying WEBSHARE_API_KEY
+    # but no supplier setting, so they otherwise fell back to the old naive
+    # shared p.webshare.io rotating gateway (single opaque IP pool, no per-IP
+    # cooldown) instead of webshare_direct's deterministic round-robin across
+    # Webshare's full IP list with per-IP failure cooldown. That gap produced
+    # intermittent 10-20s hangs and upstream 502/504s on cdn-detector,
+    # domain-cms-version, and domain-martech-stack. The fallback remains
+    # safe for services without proxy credentials: NewFromConfig's
+    # webshare_direct case returns a no-op supplier when WEBSHARE_API_KEY is
+    # empty.
+    PROXY_SUPPLIER: "${PROXY_SUPPLIER:-webshare_direct}"
 
   # Always restart unless the operator stops the container.
   restart: "always"

@@ -647,10 +647,20 @@ false`. Keep the proxy on for anything probing third-party
 
 ### Shared proxy environment versus named Webshare pools
 
-`proxy_egress: true` materializes the fleet's shared legacy `HTTP_PROXY` and
-`HTTPS_PROXY` settings. It does not select a Webshare account-plan or enable
-per-plan pool selection. Applications that only honor those environment
-variables continue using the shared proxy endpoint.
+`proxy_egress: true` materializes the fleet's shared proxy environment into
+the service's `.env`. Applications that honor `HTTP_PROXY` and `HTTPS_PROXY`
+use the shared endpoint. GoCommon clients that initialize `proxysupplier`
+use the shared endpoint when that bundle sets `PROXY_SUPPLIER=env` and
+`EXTERNAL_PROXY_URL`. The shared endpoint is go-proxy; its `webshare_multi`
+supplier chooses among the configured account pools. `proxy_egress` itself
+does not select a Webshare account-plan or enable per-plan selection inside a
+consumer.
+
+The fleet Compose default for `PROXY_SUPPLIER` must preserve the service
+`.env` value with `${PROXY_SUPPLIER:-webshare_direct}`. A literal fleet value
+overrides `.env`, masking both a service's declared supplier and the shared
+proxy bundle. When `.env` has no supplier, `webshare_direct` remains the
+fallback for services with their own Webshare credentials.
 
 For the provider-neutral per-request API—pool/provider/profile selectors,
 safe candidate descriptors, exact selection, and consumer-owned retry and
@@ -680,8 +690,10 @@ following before `PROXY_SUPPLIER=webshare_multi` has an effect:
    API-key values live in separate secret files. See the
    [go-common pool schema](https://github.com/baditaflorin/go-common/blob/main/docs/webshare-multi-pools.md).
 3. The generated Compose environment must pass through the service's setting
-   (for example, `${PROXY_SUPPLIER:-webshare_direct}`). A hardcoded fleet
-   environment value overrides the service `.env` and masks its opt-in.
+   (for example, `${PROXY_SUPPLIER:-webshare_direct}`). This preserves both
+   the service's `webshare_multi` opt-in and `PROXY_SUPPLIER=env` from the
+   shared proxy bundle. A hardcoded fleet environment value overrides `.env`
+   and masks either choice.
 
 The shared `HTTP_PROXY`/`HTTPS_PROXY` variables remain unchanged when a
 service opts into named pools; which path is used depends on its code.
