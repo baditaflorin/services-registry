@@ -1,5 +1,6 @@
 ## 2026-12-11
 
+- fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `proxy` 0.2.16, `search-duck-go` 0.4.37.
 - fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `email-extractor` 1.6.49, `proxy` 0.2.15.
 - Keep `PROXY_SUPPLIER` as a Compose interpolation with `webshare_direct` fallback, so service `.env` values survive the fleet overlay. This lets `go-proxy` use its declared `webshare_multi` supplier and lets `proxy_egress` consumers use the shared `env` supplier. Local YAML and Compose interpolation checks pass; Fleet render and production rollout follow after merge.
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `office-locations` 2.7.34.
