@@ -1,3 +1,7 @@
+## 2026-12-12
+
+- fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `office-locations` 2.7.35, `site-capsule` 0.7.1.
+
 ## 2026-12-11
 
 - fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `proxy` 0.2.16, `search-duck-go` 0.4.37.
