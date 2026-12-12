@@ -445,6 +445,20 @@
       "allowed_runtimes": [],
       "allowed_placement": []
     },
+    "0pipe3-runtime": {
+      "cluster": "0pipe3",
+      "capacity_label": "0pipe3-runtime",
+      "state": "maintenance",
+      "roles": [
+        "fleet-compose-runtime"
+      ],
+      "allowed_runtimes": [
+        "compose"
+      ],
+      "allowed_placement": [
+        "replicable"
+      ]
+    },
     "infer-pg-primary": {
       "cluster": "infer",
       "capacity_label": "infer-pg-primary",
