@@ -1,3 +1,7 @@
+## 2026-12-15
+
+- `bin/woodpecker_load_controller.py` closes an agent that cannot run workflows (new optional top-level `failure_breaker`, version 2 configs). On 2026-12-15 two infer slots re-limited with a memory setting the Docker daemon rejects failed 592 workflows in under 90 s each and pulled 706 of the plane's 824 workflows in one hour, because Woodpecker agents pull work and the load signals read a quiet host. The breaker counts workflows whose own `error` is set (the backend could not start or keep them; never a failing test: 599 of 28,013 workflows in 7 days, 592 in that hour) per agent from the API's user feed and pipeline records, closes an agent with 5 in 10 minutes for 15 minutes (doubling to 2 hours, 2 errors on probation), keeps the hold out of `managed_agent_ids` so graded admission cannot reopen it early, hands it back to normal admission afterwards, and respects an operator who reopens it. Detection fails open and a defect in the breaker cannot stop admission. 19 tests; runbook section and example config added. Nothing changes until the live config gets the block.
+
 ## 2026-12-13
 
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `capture-store` 1.2.20.
