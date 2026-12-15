@@ -466,6 +466,69 @@ under project `woodpecker-agent`: always pass `-p own-woodpecker-agent`). Its tw
 pressure from the guests alone (VMs 610, 660, 630), so with the 45% stop limit its slots stay closed
 until the disks calm down; that is the intended behaviour, and it shows 0own is not a CI baseline host.
 
+## Failure breaker: an agent that cannot run workflows stops taking them (top-level `failure_breaker`, version 2)
+
+The load signals read a quiet host when an agent fails every workflow within seconds, and Woodpecker agents
+pull work, so that agent is first to ask for the next one. On 2026-12-15 two infer slots were re-limited
+with a memory setting the Docker daemon rejects (`Minimum memoryswap limit should be larger than memory
+limit`): in one hour they failed 592 workflows in under 90 s each and pulled 706 of the plane's 824
+workflows, every one a red pull request that had to be re-run. Nothing in the controller could notice.
+
+The breaker reads the one field that separates an agent that cannot run workflows from a test that fails:
+the workflow's own `error`, set when the backend could not start or keep the workflow and never for a
+step's exit code. Over 7 days that field was non-empty for 599 of 28,013 workflows, 592 of them in that one
+hour; the other seven were single Docker daemon errors on seven different agents.
+
+```json
+"failure_breaker": {}
+```
+
+An empty object turns it on with these defaults; any key may be set, all are positive integers except
+`enabled` (`false` switches it off while leaving the block in the file):
+
+| key | default | meaning |
+| --- | --- | --- |
+| `window_seconds` | 600 | errors older than this are forgotten |
+| `max_errors` | 5 | errored workflows of one agent inside the window that close it |
+| `probation_max_errors` | 2 | the same for an agent that was closed before and has not been clean for `forgive_after_seconds` |
+| `hold_seconds` | 900 | first hold; every further trip doubles it |
+| `max_hold_seconds` | 7200 | upper bound of the doubling |
+| `forgive_after_seconds` | 3600 | a clean stretch after the last trip forgets the agent |
+| `max_pipeline_reads` | 60 | pipeline records read per cycle (see below) |
+
+What it does, each cycle, before the nodes are read:
+
+1. Reads the API's user feed (the 50 latest pipelines, about an hour of traffic) and, for every pipeline
+   that failed, errored, was killed or still runs, its record. A finished pipeline is read once, a running
+   one every cycle, at most `max_pipeline_reads` per cycle. Each errored workflow is counted once by id.
+2. An open agent of a configured node with `max_errors` errored workflows in the window is closed
+   (`no_schedule`) and logged as `agent_drained` with `reason: failure_breaker` (so the hold report sees it),
+   with the error text, count, trips and hold length.
+3. The agent is **not** added to `managed_agent_ids`, so neither the graded step nor the restore path can
+   reopen it before the hold ends. It is the same record-first rule as a drain: the hold is saved before the
+   PATCH, and a close whose response was lost is retried each cycle until it lands.
+4. When the hold ends the agent is handed to the normal admission (added to `managed_agent_ids`, event
+   `agent_breaker_released`) and reopens under its node's own gates. From then on `probation_max_errors`
+   errors close it again for twice as long, so a still-broken agent costs about two failed workflows per
+   round instead of hundreds.
+5. An operator who opens a held agent by hand wins: the hold is dropped (`agent_breaker_hold_overridden`)
+   and the controller does not close it again. An operator's own `no_schedule` hold is never touched.
+
+It only ever closes agents that a configured node lists, never the last-open check of
+`minimum_schedulable_nodes`: a plane whose every agent fails is better queued than red. Detection fails
+open: if the feed cannot be read the controller logs `breaker_feed_error` and keeps enforcing the holds it
+has, and a defect inside the breaker is logged as `breaker_error` and cannot stop admission. Dry-run
+(without `--apply`) logs `agent_breaker_would_trip` and changes nothing. State lives under the top-level
+`breaker` key of the state file (`errors`: workflow id to agent id, time and text; `agents`: trips, last
+trip, `held_until`, `confirmed`). Version 1 configs cannot use it (validation refuses the key).
+
+To see it work without waiting for an incident, read `breaker_agent_errors` lines (one per agent with any
+error inside the window) from `journalctl -u woodpecker-load-controller@ci.0exec -o cat`.
+
+Rollback: delete the `failure_breaker` block (or set `"enabled": false`) and restart the instance; a closed
+agent is then an operator hold, so reopen it with `PATCH /api/agents/<id>` or by seeding it into
+`managed_agent_ids` the way the 0pipe3 slots were reopened.
+
 ## Memory budget per builder (measured 2026-10-28)
 
 Slots are not the only thing that limits a builder: its RAM is. Every CI builder VM has about 12 GiB

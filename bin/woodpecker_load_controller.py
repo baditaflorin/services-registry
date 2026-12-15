@@ -743,6 +743,8 @@ class HTTPClient:
         self.base_url = base_url.rstrip("/")
         self.token = token
         self.timeout = timeout
+        # (repository id, pipeline number) -> (finished, errored workflows): a finished pipeline cannot change.
+        self._pipeline_reads: dict[tuple[int, int], tuple[bool, list[dict[str, Any]]]] = {}
 
     def _request(self, path: str, method: str = "GET", payload: Any = None) -> Any:
         data = None if payload is None else json.dumps(payload).encode()
@@ -777,6 +779,45 @@ class HTTPClient:
 
     def queue(self) -> dict[str, Any]:
         return self._request("/api/queue/info")
+
+    def recent_workflow_errors(self, max_reads: int) -> list[dict[str, Any]]:
+        """Workflows of the latest pipelines that their agent could not run (see workflow_errors).
+
+        The user feed lists the 50 latest pipelines of every repository, about an hour of traffic. Only a pipeline
+        that failed, errored, was killed or still runs can hold such a workflow; each is read once it has finished
+        and again every cycle while it runs, at most `max_reads` per call (a black hole fails hundreds of pipelines
+        in an hour, the reads must stay bounded). A pipeline whose read fails is skipped and tried again next cycle."""
+        feed = self._request("/api/user/feed")
+        if not isinstance(feed, list):
+            raise ValueError("Woodpecker feed response must be a JSON array")
+        reads = 0
+        kept: dict[tuple[int, int], tuple[bool, list[dict[str, Any]]]] = {}
+        errors: list[dict[str, Any]] = []
+        for row in feed:
+            if not isinstance(row, dict) or row.get("status") not in BREAKER_PIPELINE_STATUSES:
+                continue
+            repo_id, number = row.get("repo_id"), row.get("number")
+            if any(isinstance(value, bool) or not isinstance(value, int) for value in (repo_id, number)):
+                continue
+            key = (repo_id, number)
+            cached = self._pipeline_reads.get(key)
+            if cached is not None and cached[0]:
+                kept[key] = cached
+                errors.extend(cached[1])
+                continue
+            if reads >= max_reads:
+                continue
+            reads += 1
+            try:
+                detail = self._request(f"/api/repos/{repo_id}/pipelines/{number}")
+            except (OSError, ValueError) as exc:
+                log_event(event="breaker_pipeline_read_error", repo_id=repo_id, number=number, error=str(exc))
+                continue
+            found = workflow_errors(detail)
+            kept[key] = (row.get("status") != "running", found)
+            errors.extend(found)
+        self._pipeline_reads = kept
+        return errors
 
     def set_no_schedule(self, agent: dict[str, Any], value: bool) -> None:
         # Woodpecker 3.17 stores only name and no_schedule from a PATCH, and a body without name stores an empty name (the agent keeps
@@ -825,6 +866,257 @@ def drain_recorded_first(
         raise
     log_event(event="agent_drained", agent_id=agent.get("id"), **event)
     return agent_id
+
+
+# Failure breaker. Woodpecker agents pull work, so an agent that fails every workflow within seconds is the
+# first to ask for the next one and takes most of the queue: on 2026-12-15 two infer slots, re-limited with a
+# memory setting the Docker daemon rejects, failed 592 workflows in under 90 s each in one hour and pulled 706
+# of the plane's 824 workflows. Nothing noticed, because the load signals read a quiet host. This reads the one
+# thing that separates an agent that cannot run workflows from a test that fails: the workflow's own `error`
+# (set when the backend could not start or keep the workflow, never for a step's exit code). Over 7 days that
+# field was non-empty for 599 of 28,013 workflows, 592 of them in that one hour.
+#
+# An agent with `max_errors` such workflows inside `window_seconds` is closed (no_schedule) for `hold_seconds`.
+# The hold is kept out of managed_agent_ids, so neither the graded step nor the restore path reopens it early;
+# when it ends, the agent is handed to the normal admission (managed, reopened under the node's own gates) and
+# stays on probation: `probation_max_errors` errors close it again for twice as long, up to `max_hold_seconds`.
+# A clean `forgive_after_seconds` after the last trip forgets it.
+BREAKER_DEFAULTS: dict[str, int] = {
+    "window_seconds": 600,
+    "max_errors": 5,
+    "probation_max_errors": 2,
+    "hold_seconds": 900,
+    "max_hold_seconds": 7200,
+    "forgive_after_seconds": 3600,
+    "max_pipeline_reads": 60,
+}
+BREAKER_KEYS = set(BREAKER_DEFAULTS) | {"enabled"}
+# A pipeline that succeeded or was cancelled before it ran cannot hold a backend error worth counting.
+BREAKER_PIPELINE_STATUSES = {"running", "failure", "error", "killed"}
+
+
+def workflow_errors(detail: Any) -> list[dict[str, Any]]:
+    """The workflows of one pipeline record that carry a backend error, with the agent that ran them."""
+    if not isinstance(detail, dict):
+        return []
+    found = []
+    for workflow in detail.get("workflows") or []:
+        if not isinstance(workflow, dict):
+            continue
+        error, agent_id, workflow_id = workflow.get("error"), workflow.get("agent_id"), workflow.get("id")
+        if not isinstance(error, str) or not error.strip():
+            continue
+        if any(isinstance(value, bool) or not isinstance(value, int) for value in (agent_id, workflow_id)):
+            continue
+        if agent_id <= 0:
+            continue
+        stamps = [
+            value
+            for value in (
+                workflow.get("finished"), workflow.get("started"),
+                detail.get("finished"), detail.get("started"), detail.get("created"),
+            )
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+        ]
+        found.append({
+            "id": workflow_id,
+            "agent_id": agent_id,
+            "ts": stamps[0] if stamps else 0,
+            "error": error.strip()[:160],
+        })
+    return found
+
+
+def breaker_settings(config: dict[str, Any]) -> dict[str, int] | None:
+    section = config.get("failure_breaker")
+    if section is None or section.get("enabled", True) is False:
+        return None
+    return {key: int(section.get(key, default)) for key, default in BREAKER_DEFAULTS.items()}
+
+
+def validate_failure_breaker(config: dict[str, Any]) -> None:
+    section = config.get("failure_breaker")
+    if section is None:
+        return
+    if config.get("version") != 2:
+        raise ValueError("failure_breaker needs a version 2 config")
+    if not isinstance(section, dict) or set(section) - BREAKER_KEYS:
+        raise ValueError(f"failure_breaker accepts only {sorted(BREAKER_KEYS)}")
+    if "enabled" in section and not isinstance(section["enabled"], bool):
+        raise ValueError("failure_breaker enabled must be a boolean")
+    for key in BREAKER_DEFAULTS:
+        value = section.get(key, BREAKER_DEFAULTS[key])
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise ValueError(f"failure_breaker {key} must be a positive integer")
+    merged = {key: section.get(key, default) for key, default in BREAKER_DEFAULTS.items()}
+    if merged["probation_max_errors"] > merged["max_errors"]:
+        raise ValueError("failure_breaker probation_max_errors must not exceed max_errors")
+    if merged["max_hold_seconds"] < merged["hold_seconds"]:
+        raise ValueError("failure_breaker max_hold_seconds must not be shorter than hold_seconds")
+
+
+def breaker_record_errors(bstate: dict[str, Any], errors: list[dict[str, Any]], now: float, window: int) -> None:
+    """Remember each errored workflow once (by its id) while it is inside the window."""
+    seen = bstate["errors"]
+    for item in errors:
+        stamp = min(float(item.get("ts") or 0) or now, now)
+        if stamp >= now - window:
+            seen.setdefault(str(item["id"]), [int(item["agent_id"]), int(stamp), str(item.get("error", ""))[:80]])
+    for key in [
+        key for key, value in seen.items()
+        if not isinstance(value, list) or len(value) < 2 or value[1] < now - window
+    ]:
+        del seen[key]
+
+
+def breaker_counts(bstate: dict[str, Any], now: float, window: int) -> dict[str, tuple[int, str]]:
+    """Per agent id: errored workflows inside the window that finished after the agent's last trip, and the latest error."""
+    counts: dict[str, list[Any]] = {}
+    for value in bstate["errors"].values():
+        agent_id, stamp = str(value[0]), value[1]
+        text = value[2] if len(value) > 2 else ""
+        record = bstate["agents"].get(agent_id)
+        if stamp < now - window or (isinstance(record, dict) and stamp <= float(record.get("last_trip", 0))):
+            continue
+        entry = counts.setdefault(agent_id, [0, 0, ""])
+        entry[0] += 1
+        if stamp >= entry[1]:
+            entry[1], entry[2] = stamp, text
+    return {agent_id: (entry[0], entry[2]) for agent_id, entry in counts.items()}
+
+
+def breaker_hold_seconds(settings: dict[str, int], trips: int) -> int:
+    return min(settings["max_hold_seconds"], settings["hold_seconds"] * 2 ** min(max(trips, 1) - 1, 20))
+
+
+def breaker_close(
+    client: HTTPClient,
+    agent: dict[str, Any],
+    node: str,
+    record: dict[str, Any],
+    persist: Callable[[], None] | None,
+    **facts: Any,
+) -> bool:
+    """Close one agent for the breaker; the record is persisted first, like drain_recorded_first, so a PATCH whose
+    response is lost is retried (confirmed stays False) instead of being forgotten."""
+    if persist is not None:
+        persist()
+    try:
+        client.set_no_schedule(agent, True)
+    except (OSError, ValueError) as exc:
+        log_event(event="agent_breaker_unconfirmed", node=node, agent_id=agent.get("id"), error=str(exc))
+        return False
+    record["confirmed"] = True
+    agent["no_schedule"] = True
+    log_event(event="agent_drained", node=node, agent_id=agent.get("id"), agent=agent.get("name"),
+              reason="failure_breaker", **facts)
+    return True
+
+
+def run_failure_breaker(
+    config: dict[str, Any],
+    state: dict[str, Any],
+    client: HTTPClient,
+    remote_agents: list[dict[str, Any]],
+    apply: bool,
+    persist: Callable[[], None] | None,
+    now: float,
+) -> bool:
+    """Close agents that fail workflows faster than any test could, and release them again (see above)."""
+    settings = breaker_settings(config)
+    if settings is None:
+        return False
+    bstate = state.get("breaker")
+    if not isinstance(bstate, dict):
+        bstate = state["breaker"] = {}
+    for key in ("errors", "agents"):
+        if not isinstance(bstate.get(key), dict):
+            bstate[key] = {}
+    records: dict[str, Any] = bstate["agents"]
+    window = settings["window_seconds"]
+    changed = False
+
+    try:
+        found: list[dict[str, Any]] = client.recent_workflow_errors(settings["max_pipeline_reads"])
+    except (OSError, ValueError) as exc:
+        # Detection fails open (no new trips) but holds already set keep their timers and are still enforced.
+        log_event(event="breaker_feed_error", error=str(exc))
+        found = []
+    breaker_record_errors(bstate, found, now, window)
+
+    node_of_name = {name: entry["name"] for entry in config["nodes"] for name in entry["agent_names"]}
+    watched = {
+        str(agent["id"]): (agent, node_of_name[agent["name"]])
+        for agent in remote_agents
+        if agent.get("id") is not None and agent.get("name") in node_of_name
+    }
+
+    for agent_id in sorted(records, key=lambda value: int(value) if str(value).isdigit() else 0):
+        record = records[agent_id]
+        item = watched.get(agent_id)
+        if not isinstance(record, dict) or item is None:
+            del records[agent_id]  # retired, renamed or unreadable
+            changed = True
+            continue
+        agent, node = item
+        held_until = record.get("held_until")
+        if held_until is None:
+            if now - float(record.get("last_trip", 0)) > settings["forgive_after_seconds"]:
+                del records[agent_id]
+                changed = True
+            continue
+        if now >= float(held_until):
+            if not apply:
+                continue
+            if bool(agent.get("no_schedule")):
+                node_state = state.setdefault("nodes", {}).setdefault(node, {})
+                managed = {str(value) for value in node_state.get("managed_agent_ids", [])} | {agent_id}
+                node_state["managed_agent_ids"] = sorted(managed)
+                node_state["managed_no_schedule"] = True
+            record["held_until"] = None
+            log_event(event="agent_breaker_released", node=node, agent_id=agent.get("id"), agent=agent.get("name"),
+                      trips=record.get("trips"), still_closed=bool(agent.get("no_schedule")))
+            changed = True
+        elif not bool(agent.get("no_schedule")) and apply:
+            if record.get("confirmed") is True:
+                # Open again while held, after the close was confirmed: an operator did that. Respect it.
+                record["held_until"] = None
+                log_event(event="agent_breaker_hold_overridden", node=node, agent_id=agent.get("id"),
+                          agent=agent.get("name"), trips=record.get("trips"))
+            else:
+                breaker_close(client, agent, node, record, persist, trips=record.get("trips"), retry=True)
+            changed = True
+
+    counts = breaker_counts(bstate, now, window)
+    for agent_id in sorted(watched, key=int):
+        agent, node = watched[agent_id]
+        record = records.get(agent_id)
+        if bool(agent.get("no_schedule")) or (isinstance(record, dict) and record.get("held_until") is not None):
+            continue
+        count, latest = counts.get(agent_id, (0, ""))
+        if count == 0:
+            continue
+        on_probation = isinstance(record, dict)
+        threshold = settings["probation_max_errors"] if on_probation else settings["max_errors"]
+        log_event(event="breaker_agent_errors", node=node, agent_id=agent.get("id"), agent=agent.get("name"),
+                  errors=count, threshold=threshold, probation=on_probation, window_seconds=window, last_error=latest)
+        if count < threshold:
+            continue
+        trips = int(record.get("trips", 0)) + 1 if on_probation else 1
+        hold = breaker_hold_seconds(settings, trips)
+        facts = {"errors": count, "threshold": threshold, "trips": trips, "hold_seconds": hold, "last_error": latest}
+        if not apply:
+            log_event(event="agent_breaker_would_trip", node=node, agent_id=agent.get("id"),
+                      agent=agent.get("name"), **facts)
+            continue
+        node_state = state.setdefault("nodes", {}).setdefault(node, {})
+        node_state["managed_agent_ids"] = sorted({str(v) for v in node_state.get("managed_agent_ids", [])} - {agent_id})
+        record = records[agent_id] = {
+            "trips": trips, "last_trip": now, "held_until": now + hold, "confirmed": False, "node": node,
+        }
+        breaker_close(client, agent, node, record, persist, **facts)
+        changed = True
+    return changed
 
 
 def fetch_text(url: str, timeout: float = 10) -> str:
@@ -1229,6 +1521,11 @@ def run_cycle_v2(
     schedulable_nodes = 0
     changed = False
     now = time.time()
+    # Before the nodes are read: a closed or released agent is then seen as such by the admission below.
+    try:
+        changed = run_failure_breaker(config, state, client, remote_agents, apply, persist, now) or changed
+    except Exception as exc:  # noqa: BLE001 - an add-on: a defect in it must never stop the admission below
+        log_event(event="breaker_error", error=f"{type(exc).__name__}: {exc}")
     for entry in config["nodes"]:
         name = entry["name"]
         configured_names = set(entry["agent_names"])
@@ -1846,6 +2143,7 @@ def validate_config(config: dict[str, Any]) -> None:
     validate_io_thresholds(config["thresholds"], "controller thresholds")
     for entry in config["nodes"] if version == 2 else config["agents"]:
         validate_io_thresholds(entry, f"{entry.get('name')!r}")
+    validate_failure_breaker(config)
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:

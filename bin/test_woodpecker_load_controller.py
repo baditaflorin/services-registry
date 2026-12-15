@@ -2,6 +2,7 @@
 
 import importlib.util
 import copy
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -1816,6 +1817,352 @@ class HTTPClientPatchBody(unittest.TestCase):
         client.set_no_schedule({"id": 8, "name": "builder-b", "no_schedule": True}, False)
         self.assertEqual(sent[0], ("/api/agents/7", "PATCH", {"name": "builder-a", "no_schedule": True, "custom_labels": {"site": "x", "mem": "l"}}))
         self.assertEqual(sent[1][2], {"name": "builder-b", "no_schedule": False, "custom_labels": {}})
+
+
+BLACK_HOLE_ERROR = "Error response from daemon: Minimum memoryswap limit should be larger than memory limit"
+CLOCK = 1_000_000.0
+
+
+def hole(agent_id, count, ts=CLOCK, first_id=5000):
+    """`count` workflows of one agent that the backend could not run, one second apart, the newest at `ts`."""
+    return [{"id": first_id + n, "agent_id": agent_id, "ts": ts - n, "error": BLACK_HOLE_ERROR} for n in range(count)]
+
+
+class BreakerClient(FakeClient):
+    def __init__(self, agents, errors=None):
+        super().__init__(agents)
+        self.errors = list(errors or [])
+        self.feed_error = None
+        self.reads = []
+        self.lost_patches = 0  # PATCHes that never reach the server
+        self.lost_responses = 0  # PATCHes that are applied but whose response never arrives
+
+    def recent_workflow_errors(self, max_reads):
+        self.reads.append(max_reads)
+        if self.feed_error is not None:
+            raise self.feed_error
+        return copy.deepcopy(self.errors)
+
+    def set_no_schedule(self, agent, value):
+        if self.lost_patches:
+            self.lost_patches -= 1
+            raise OSError("request lost")
+        super().set_no_schedule(agent, value)
+        if self.lost_responses:
+            self.lost_responses -= 1
+            raise OSError("response lost")
+
+
+def breaker_config(**settings):
+    config = config_v2()
+    config["nodes"][0]["agent_names"] = ["a1", "a2", "a3"]
+    config["failure_breaker"] = dict(settings)
+    return config
+
+
+def breaker_agents():
+    return [
+        {"id": 1, "name": "a1", "capacity": 1, "no_schedule": False},
+        {"id": 2, "name": "a2", "capacity": 1, "no_schedule": False},
+        {"id": 3, "name": "a3", "capacity": 1, "no_schedule": True},  # an operator's hold
+        {"id": 9, "name": "remote-agent", "capacity": 1, "no_schedule": False},
+        {"id": 50, "name": "unlisted-agent", "capacity": 1, "no_schedule": False},
+    ]
+
+
+def run_breaker(config, state, client, now, apply=True):
+    return controller.run_failure_breaker(config, state, client, client.agents(), apply, None, now)
+
+
+class FailureBreakerTests(unittest.TestCase):
+    def test_agent_failing_workflows_in_bulk_is_closed_and_kept_out_of_managed_ids(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 5) + hole(2, 1, first_id=6000))
+        state = {"nodes": {}}
+        self.assertTrue(run_breaker(config, state, client, CLOCK))
+        self.assertEqual(client.changed, [(1, True)], "only the agent with 5 errors in the window is closed")
+        record = state["breaker"]["agents"]["1"]
+        self.assertEqual((record["trips"], record["held_until"], record["confirmed"]), (1, CLOCK + 900, True))
+        self.assertEqual(state["nodes"].get("builder-a", {}).get("managed_agent_ids", []), [], "a hold is never managed")
+        json.dumps(state)  # the state file is JSON
+
+    def test_below_threshold_spread_out_old_and_unlisted_errors_never_trip(self):
+        config = breaker_config()
+        errors = (
+            hole(1, 4)  # one short of the threshold
+            + [{"id": 7000 + n, "agent_id": 2, "ts": CLOCK - 700, "error": "late"} for n in range(9)]  # outside the window
+            + hole(50, 9, first_id=8000)  # an agent no node lists
+            + hole(9, 9, first_id=8100)  # another node's agent is judged by this plane too, but only if listed
+        )
+        client = BreakerClient(breaker_agents(), errors)
+        state = {"nodes": {}}
+        run_breaker(config, state, client, CLOCK)
+        self.assertEqual([item for item in client.changed if item[0] != 9], [])
+        self.assertEqual(state["breaker"]["agents"].get("1"), None)
+
+    def test_the_same_errors_seen_again_next_cycle_are_not_counted_twice(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 3))
+        state = {"nodes": {}}
+        for cycle in range(4):
+            run_breaker(config, state, client, CLOCK + cycle * 30)
+        self.assertEqual(client.changed, [], "3 distinct workflows seen 4 times are still 3")
+
+    def test_errors_from_two_reads_add_up_inside_the_window(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 3, CLOCK))
+        state = {"nodes": {}}
+        run_breaker(config, state, client, CLOCK)
+        client.errors = hole(1, 3, CLOCK + 120, first_id=9000)
+        run_breaker(config, state, client, CLOCK + 120)
+        self.assertEqual(client.changed, [(1, True)])
+
+    def test_dry_run_logs_but_closes_nothing_and_records_no_hold(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 8))
+        state = {"nodes": {}}
+        self.assertFalse(run_breaker(config, state, client, CLOCK, apply=False))
+        self.assertEqual(client.changed, [])
+        self.assertEqual(state["breaker"]["agents"], {})
+
+    def test_hold_ends_by_handing_the_agent_to_managed_admission_then_probation_closes_it_for_twice_as_long(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 5))
+        state = {"nodes": {}}
+        run_breaker(config, state, client, CLOCK)
+        run_breaker(config, state, client, CLOCK + 899)
+        self.assertEqual(state["nodes"].get("builder-a", {}).get("managed_agent_ids", []), [], "still held")
+        run_breaker(config, state, client, CLOCK + 900)
+        self.assertEqual(state["nodes"]["builder-a"]["managed_agent_ids"], ["1"], "released into normal admission")
+        self.assertIsNone(state["breaker"]["agents"]["1"]["held_until"])
+        # the normal admission opens it (it only ever opens IDs it manages); the old errors no longer count
+        agent_by_id(client, 1)["no_schedule"] = False
+        client.errors = hole(1, 5)
+        run_breaker(config, state, client, CLOCK + 1000)
+        self.assertEqual(client.changed, [(1, True)], "the errors before the trip do not close it again")
+        client.errors = hole(1, 5) + hole(1, 2, CLOCK + 1100, first_id=9100)
+        run_breaker(config, state, client, CLOCK + 1100)
+        record = state["breaker"]["agents"]["1"]
+        self.assertEqual(client.changed, [(1, True), (1, True)], "probation needs only 2 fresh errors")
+        self.assertEqual((record["trips"], record["held_until"]), (2, CLOCK + 1100 + 1800))
+
+    def test_hold_doubles_per_trip_up_to_the_maximum(self):
+        settings = controller.breaker_settings(breaker_config())
+        self.assertEqual([controller.breaker_hold_seconds(settings, n) for n in (1, 2, 3, 4, 5, 99)],
+                         [900, 1800, 3600, 7200, 7200, 7200])
+
+    def test_clean_stretch_after_the_last_trip_forgets_the_agent(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 5))
+        state = {"nodes": {}}
+        run_breaker(config, state, client, CLOCK)
+        run_breaker(config, state, client, CLOCK + 900)  # released
+        agent_by_id(client, 1)["no_schedule"] = False
+        client.errors = []
+        run_breaker(config, state, client, CLOCK + 3601)
+        self.assertNotIn("1", state["breaker"]["agents"])
+        client.errors = hole(1, 4, CLOCK + 3700, first_id=9200)
+        run_breaker(config, state, client, CLOCK + 3700)
+        self.assertEqual(client.changed, [(1, True)], "4 errors do not trip a forgiven agent")
+
+    def test_close_that_never_arrived_is_retried_and_one_that_arrived_is_not_repeated(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 5))
+        client.lost_patches = 1
+        state = {"nodes": {}}
+        run_breaker(config, state, client, CLOCK)
+        self.assertEqual(client.changed, [])
+        self.assertFalse(state["breaker"]["agents"]["1"]["confirmed"])
+        run_breaker(config, state, client, CLOCK + 30)
+        self.assertEqual(client.changed, [(1, True)])
+        self.assertTrue(state["breaker"]["agents"]["1"]["confirmed"])
+
+        lost = BreakerClient(breaker_agents(), hole(1, 5))
+        lost.lost_responses = 1
+        state = {"nodes": {}}
+        run_breaker(config, state, lost, CLOCK)
+        self.assertEqual(lost.changed, [(1, True)], "applied although the response was lost")
+        run_breaker(config, state, lost, CLOCK + 30)
+        self.assertEqual(lost.changed, [(1, True)], "an agent that is already closed is not closed again")
+
+    def test_agent_an_operator_reopens_during_the_hold_stays_open(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 5))
+        state = {"nodes": {}}
+        run_breaker(config, state, client, CLOCK)
+        agent_by_id(client, 1)["no_schedule"] = False  # the operator, after the close was confirmed
+        run_breaker(config, state, client, CLOCK + 30)
+        self.assertEqual(client.changed, [(1, True)])
+        self.assertIsNone(state["breaker"]["agents"]["1"]["held_until"])
+
+    def test_operator_hold_and_missing_agents_are_left_alone(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(3, 20) + hole(77, 20, first_id=9300))
+        state = {"nodes": {}}
+        run_breaker(config, state, client, CLOCK)
+        self.assertEqual(client.changed, [])
+        state["breaker"]["agents"]["77"] = {"trips": 1, "last_trip": CLOCK, "held_until": CLOCK + 900, "confirmed": True}
+        run_breaker(config, state, client, CLOCK + 30)
+        self.assertNotIn("77", state["breaker"]["agents"], "the record of a retired agent is dropped")
+
+    def test_feed_failure_stops_detection_but_not_the_enforcement_of_a_hold(self):
+        config = breaker_config()
+        client = BreakerClient(breaker_agents(), hole(1, 5))
+        client.lost_patches = 1
+        state = {"nodes": {}}
+        run_breaker(config, state, client, CLOCK)
+        client.feed_error = OSError("feed down")
+        run_breaker(config, state, client, CLOCK + 30)
+        self.assertEqual(client.changed, [(1, True)], "the unconfirmed close is still retried")
+
+    def test_cycle_survives_a_broken_breaker_and_an_unreachable_feed(self):
+        config = breaker_config()
+        config["nodes"][0]["agent_names"] = ["builder-agent"]
+        for failure in (OSError("feed down"), RuntimeError("defect")):
+            client = BreakerClient([{"id": 1, "name": "builder-agent", "no_schedule": False}])
+            client.feed_error = failure
+            state = {"nodes": {}}
+            with patch.object(controller, "fetch_text", return_value=METRICS):
+                controller.run_cycle_v2(config, state, client, apply=True)
+            self.assertEqual(client.changed, [])
+            self.assertIn("builder-a", state["nodes"], "the node was still observed")
+
+    def test_without_the_setting_the_feed_is_never_read(self):
+        config = config_v2()
+        client = BreakerClient([{"id": 1, "name": "builder-agent", "no_schedule": False}], hole(1, 50))
+        with patch.object(controller, "fetch_text", return_value=METRICS):
+            controller.run_cycle_v2(config, {"nodes": {}}, client, apply=True)
+        self.assertEqual(client.reads, [])
+        self.assertEqual(client.changed, [])
+        disabled = breaker_config(enabled=False)
+        self.assertIsNone(controller.breaker_settings(disabled))
+
+    def test_graded_node_does_not_reopen_a_held_agent_early_and_reopens_it_after_the_hold(self):
+        config = config_v2()
+        config["thresholds"] = copy.deepcopy(LOAD_THRESHOLDS)
+        config["nodes"][0]["agent_names"] = ["g1", "g2", "g3"]
+        config["nodes"][0]["graded"] = {"load_per_cpu_full": 0.5, "open_samples": 2, "close_samples": 2}
+        config["failure_breaker"] = {}
+        now = controller.time.time()
+        client = BreakerClient(
+            [{"id": i, "name": f"g{i}", "capacity": 1, "no_schedule": False, "last_contact": now} for i in (1, 2, 3)]
+            + [{"id": 9, "name": "remote-agent", "capacity": 1, "no_schedule": False, "last_contact": now}],
+            hole(3, 6, now - 1),
+        )
+        state = {"nodes": {}}
+        with patch.object(controller, "fetch_text", side_effect=lambda url: load_metrics(0.1)):
+            for _ in range(8):
+                controller.run_cycle_v2(config, state, client, apply=True)
+            self.assertEqual(client.changed, [(3, True)], "an idle host with room still leaves the held agent closed")
+            state["breaker"]["agents"]["3"]["held_until"] = now - 1  # the hold is over
+            client.errors = []
+            for _ in range(4):
+                controller.run_cycle_v2(config, state, client, apply=True)
+        self.assertEqual(client.changed, [(3, True), (3, False)], "then the node's own admission reopens it")
+
+    def test_config_validation(self):
+        controller.validate_config(breaker_config())
+        controller.validate_config(breaker_config(window_seconds=300, max_errors=3, probation_max_errors=1, enabled=True))
+        for bad in (
+            {"surprise": 1},
+            {"max_errors": 0},
+            {"max_errors": True},
+            {"window_seconds": 1.5},
+            {"enabled": "yes"},
+            {"max_errors": 2, "probation_max_errors": 3},
+            {"hold_seconds": 600, "max_hold_seconds": 300},
+        ):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                controller.validate_config(breaker_config(**bad))
+        broken = config_v1()
+        broken["failure_breaker"] = {}
+        with self.assertRaisesRegex(ValueError, "version 2"):
+            controller.validate_config(broken)
+        broken = breaker_config()
+        broken["failure_breaker"] = [1]
+        with self.assertRaises(ValueError):
+            controller.validate_config(broken)
+
+
+class WorkflowErrorReadTests(unittest.TestCase):
+    @staticmethod
+    def pipeline(workflows, **fields):
+        return dict({"created": 100, "started": 101, "finished": 140, "workflows": workflows}, **fields)
+
+    def client_with(self, feed, details):
+        client = controller.HTTPClient("https://ci.example.com", "unused")
+        calls = []
+
+        def request(path, method="GET", payload=None):
+            calls.append(path)
+            if path == "/api/user/feed":
+                return feed
+            result = details[path]
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        client._request = request
+        return client, calls
+
+    def test_only_a_non_empty_workflow_error_with_an_agent_counts(self):
+        detail = self.pipeline([
+            {"id": 1, "agent_id": 7, "state": "failure", "error": BLACK_HOLE_ERROR, "started": 110, "finished": 111},
+            {"id": 2, "agent_id": 7, "state": "failure", "started": 110, "finished": 130},  # a failing test
+            {"id": 3, "agent_id": 7, "state": "failure", "error": "  ", "finished": 130},
+            {"id": 4, "agent_id": 0, "state": "failure", "error": "never assigned", "finished": 130},
+            {"id": 5, "agent_id": 8, "state": "failure", "error": "late", "finished": 0, "started": 0},
+            {"id": True, "agent_id": 8, "error": "bad id"},
+            "junk",
+        ])
+        found = controller.workflow_errors(detail)
+        self.assertEqual([(item["id"], item["agent_id"], item["ts"]) for item in found], [(1, 7, 111), (5, 8, 140)])
+        self.assertEqual(controller.workflow_errors(None), [])
+        self.assertEqual(controller.workflow_errors({"workflows": None}), [])
+
+    def test_feed_rows_are_read_once_when_final_every_cycle_while_running_and_within_the_cap(self):
+        feed = [
+            {"repo_id": 1, "number": 10, "status": "success"},
+            {"repo_id": 1, "number": 11, "status": "failure"},
+            {"repo_id": 2, "number": 5, "status": "running"},
+            {"repo_id": 3, "number": 6, "status": "killed"},
+            {"repo_id": "x", "number": 6, "status": "failure"},
+            {"repo_id": 4, "number": 1, "status": "error"},
+        ]
+        bad = {"id": 1, "agent_id": 7, "error": "boom", "finished": 120}
+        details = {
+            "/api/repos/1/pipelines/11": self.pipeline([bad]),
+            "/api/repos/2/pipelines/5": self.pipeline([dict(bad, id=2)]),
+            "/api/repos/3/pipelines/6": self.pipeline([]),
+            "/api/repos/4/pipelines/1": self.pipeline([dict(bad, id=3)]),
+        }
+        client, calls = self.client_with(feed, details)
+        first = client.recent_workflow_errors(10)
+        self.assertEqual(sorted(item["id"] for item in first), [1, 2, 3])
+        self.assertEqual(len([call for call in calls if call != "/api/user/feed"]), 4)
+        calls.clear()
+        second = client.recent_workflow_errors(10)
+        self.assertEqual(sorted(item["id"] for item in second), [1, 2, 3])
+        self.assertEqual(sorted(calls), ["/api/repos/2/pipelines/5", "/api/user/feed"], "only the running pipeline again")
+        calls.clear()
+        capped, calls2 = self.client_with(feed, details)
+        capped.recent_workflow_errors(2)
+        self.assertEqual(len([call for call in calls2 if call != "/api/user/feed"]), 2)
+
+    def test_one_unreadable_pipeline_is_skipped_and_retried_but_a_bad_feed_raises(self):
+        feed = [{"repo_id": 1, "number": 1, "status": "failure"}, {"repo_id": 1, "number": 2, "status": "failure"}]
+        good = self.pipeline([{"id": 4, "agent_id": 7, "error": "boom", "finished": 120}])
+        details = {"/api/repos/1/pipelines/1": OSError("HTTP 500"), "/api/repos/1/pipelines/2": good}
+        client, calls = self.client_with(feed, details)
+        self.assertEqual([item["id"] for item in client.recent_workflow_errors(10)], [4])
+        details["/api/repos/1/pipelines/1"] = good
+        calls.clear()
+        client.recent_workflow_errors(10)
+        self.assertEqual(calls, ["/api/user/feed", "/api/repos/1/pipelines/1"], "the failed read is retried, the good one cached")
+        broken, _ = self.client_with({"error": "nope"}, {})
+        with self.assertRaisesRegex(ValueError, "JSON array"):
+            broken.recent_workflow_errors(10)
+
 
 if __name__ == "__main__":
     unittest.main()
