@@ -80,6 +80,7 @@ class ConfigTests(unittest.TestCase):
             "90": "0mcp",
             "91": "0docker",
             "98": "0docker",
+            "139": "kamateratmp",
             "140": "kamateratmp",
         }
         for agent_id, physical_host in expected.items():
@@ -87,11 +88,9 @@ class ConfigTests(unittest.TestCase):
                 self.assertEqual(
                     exec_plane["agent_id_hosts"].get(agent_id), physical_host
                 )
-        self.assertEqual(
-            exec_plane["agent_hosts"].get(
-                "kamateratmp-build-ag-from-139-r-20261118t022839"
-            ),
-            "kamateratmp",
+        self.assertNotIn(
+            "kamateratmp-build-ag-from-139-r-20261118t022839",
+            exec_plane["agent_hosts"],
         )
 
     def test_duplicate_plane_names_fail(self):
