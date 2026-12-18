@@ -269,9 +269,173 @@ class PruneTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
 
 
+GO_CACHE_README = (
+    "This directory holds cached build artifacts from the Go build system.\n"
+    'Run "go clean -cache" if the directory is getting too large.\n'
+)
+
+
 @unittest.skipUnless(BASH, "bash is required")
 class PipePruneTests(PruneTests):
     prune_script = PIPE_PRUNE
+
+    def go_cache(self, name="vol", readme=True):
+        """A directory shaped like a Go build cache inside a (fake) Docker volume."""
+        cache = self.tmp / "volumes" / name / "_data"
+        cache.mkdir(parents=True)
+        if readme:
+            (cache / "README").write_text(GO_CACHE_README)
+        return cache
+
+    def run_extra(self, spec, *args):
+        return bash(self.prune_script, "--root", str(self.root), "--extra-go-cache", spec, *args)
+
+    def test_an_extra_go_cache_is_trimmed_oldest_first_to_its_low_water_mark(self):
+        cache = self.go_cache()
+        for index, age in enumerate((5, 4, 3, 2, 1)):
+            put(cache / "ab" / f"f{index}", 1000, age_days=age)
+        result = self.run_extra(f"vol={cache}:3")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse((cache / "ab" / "f0").exists(), "the oldest entry goes first")
+        self.assertFalse((cache / "ab" / "f1").exists())
+        self.assertTrue((cache / "ab" / "f4").exists(), "the newest entry survives")
+        self.assertTrue((cache / "README").exists(), "the README that marks the cache is never deleted")
+        self.assertIn("trimmed by size", result.stdout)
+        self.assertIn("extra-vol", result.stdout)
+
+    def test_an_extra_go_cache_under_its_cap_is_left_alone(self):
+        cache = self.go_cache()
+        put(cache / "ab" / "old", 500, age_days=40)
+        result = self.run_extra(f"vol={cache}:5")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((cache / "ab" / "old").exists())
+        self.assertIn("nothing to do", result.stdout)
+
+    def test_a_directory_without_the_go_readme_is_refused_and_never_touched(self):
+        notes = self.go_cache(name="notes", readme=False)
+        for index in range(3):
+            put(notes / "docs" / f"f{index}", 1000, age_days=60)
+        result = self.run_extra(f"notes={notes}:1")
+        self.assertEqual(result.returncode, 3, "still over its cap, so the unit must show as failed")
+        self.assertIn("no Go build cache README", result.stderr)
+        self.assertIn("extra-notes", result.stderr)
+        for index in range(3):
+            self.assertTrue((notes / "docs" / f"f{index}").exists(), "a directory that is not a Go cache is never emptied")
+
+    def test_a_refused_directory_under_its_cap_only_warns(self):
+        notes = self.go_cache(name="notes", readme=False)
+        put(notes / "docs" / "f", 100, age_days=60)
+        result = self.run_extra(f"notes={notes}:50")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("refusing to touch", result.stderr)
+        self.assertTrue((notes / "docs" / "f").exists())
+
+    def test_a_readme_that_is_not_the_go_readme_does_not_count(self):
+        notes = self.go_cache(name="notes", readme=False)
+        (notes / "README").write_text("my notes, please do not delete anything here\n")
+        put(notes / "docs" / "f", 3000, age_days=60)
+        result = self.run_extra(f"notes={notes}:1")
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertTrue((notes / "docs" / "f").exists())
+
+    def test_a_missing_extra_directory_is_skipped(self):
+        result = self.run_extra(f"gone={self.tmp / 'nowhere' / '_data'}:5")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("does not exist, skipping", result.stdout)
+
+    def test_a_symlinked_extra_directory_is_never_followed(self):
+        real = self.go_cache(name="real")
+        victim = real / "ab" / "precious"
+        put(victim, 3000, age_days=90)
+        link = self.tmp / "volumes" / "link"
+        os.symlink(real, link)
+        result = self.run_extra(f"link={link}:1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("refusing symlinked", result.stdout)
+        self.assertTrue(victim.exists())
+
+    def test_extra_go_cache_arguments_are_validated(self):
+        cache = self.go_cache()
+        for spec in (
+            "",
+            "novalue",
+            f"UPPER={cache}:5",
+            f"vol=relative/dir:5",
+            f"vol={cache}/../x:5",
+            f"vol={cache}//x:5",
+            f"vol={cache}:five",
+            f"vol={cache}",
+            f"-bad={cache}:5",
+        ):
+            with self.subTest(spec=spec):
+                result = self.run_extra(spec)
+                self.assertEqual(result.returncode, 2, f"{spec!r}: {result.stdout}{result.stderr}")
+        twice = bash(
+            self.prune_script, "--root", str(self.root),
+            "--extra-go-cache", f"vol={cache}:5", "--extra-go-cache", f"vol={cache}:6",
+        )
+        self.assertEqual(twice.returncode, 2, twice.stdout + twice.stderr)
+        self.assertIn("used twice", twice.stderr)
+
+    def test_a_dry_run_deletes_nothing_in_an_extra_go_cache(self):
+        cache = self.go_cache()
+        put(cache / "ab" / "old", 3000, age_days=30)
+        result = self.run_extra(f"vol={cache}:1", "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((cache / "ab" / "old").exists())
+        self.assertIn("would delete", result.stdout)
+
+    def test_an_extra_go_cache_that_cannot_reach_its_cap_is_an_alert(self):
+        cache = self.go_cache()
+        put(cache / "ab" / "new", 3000, age_days=0)  # written just now: never deleted
+        result = self.run_extra(f"vol={cache}:1")
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertIn("ALERT", result.stderr)
+        self.assertIn("extra-vol", result.stderr)
+
+    def test_extra_go_caches_are_reported_in_the_prom_file(self):
+        cache = self.go_cache()
+        put(cache / "ab" / "old", 2000, age_days=30)
+        put(cache / "cd" / "old", 2000, age_days=29)
+        prom = self.tmp / "textfile" / "ci-cache-prune.prom"
+        prom.parent.mkdir()
+        result = self.run_extra(f"vol={cache}:3", "--prom", str(prom))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        values = self.prom_values(prom)
+        self.assertEqual(values['ci_cache_prune_cap_bytes{cache="extra-vol"}'], 3 * 1024 * 1024)
+        self.assertEqual(values['ci_cache_prune_over_cap{cache="extra-vol"}'], 0)
+        self.assertLessEqual(values['ci_cache_prune_size_bytes{cache="extra-vol"}'], 3 * 1024 * 1024)
+
+    def test_two_extra_go_caches_are_trimmed_independently(self):
+        first, second = self.go_cache(name="one"), self.go_cache(name="two")
+        put(first / "ab" / "old", 3000, age_days=9)
+        put(second / "ab" / "old", 3000, age_days=9)
+        result = bash(
+            self.prune_script, "--root", str(self.root),
+            "--extra-go-cache", f"one={first}:1", "--extra-go-cache", f"two={second}:50",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse((first / "ab" / "old").exists())
+        self.assertTrue((second / "ab" / "old").exists(), "the second cache is under its own cap")
+
+    def test_the_shard_directories_of_a_go_cache_survive_a_full_trim(self):
+        # a build that is already running does not create the 00..ff directories again, so a trim
+        # that removed an emptied one would fail its next write
+        cache = self.go_cache()
+        put(cache / "ab" / "old", 2000, age_days=9)
+        put(self.root / "go-build" / "cd" / "old", 2000, age_days=9)
+        result = self.run_extra(f"vol={cache}:1", "--go-build-max-mb", "1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse((cache / "ab" / "old").exists())
+        self.assertTrue((cache / "ab").is_dir(), "the emptied shard directory stays")
+        self.assertFalse((self.root / "go-build" / "cd" / "old").exists())
+        self.assertTrue((self.root / "go-build" / "cd").is_dir(), "the same holds for --root's go-build")
+
+    def test_help_lists_the_extra_go_cache_option(self):
+        result = bash(self.prune_script, "--help")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("--extra-go-cache", result.stdout)
+        self.assertNotIn("set -euo pipefail", result.stdout)
 
 
 @unittest.skipUnless(BASH, "bash is required")

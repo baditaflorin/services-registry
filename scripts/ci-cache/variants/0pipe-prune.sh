@@ -2,7 +2,8 @@
 # Keep the shared CI caches on one Woodpecker agent host under a disk cap.
 #
 #   prune.sh --root /var/cache/woodpecker-ci [--go-build-max-mb N]
-#            [--go-mod-max-mb N] [--npm-max-mb N] [--mod-min-age-days D] [--prom FILE] [--dry-run]
+#            [--go-mod-max-mb N] [--npm-max-mb N] [--mod-min-age-days D]
+#            [--extra-go-cache NAME=DIR:MAXMB]... [--prom FILE] [--dry-run]
 #
 # Safe to run while pipelines run. A missing Go build-cache or npm entry is just a
 # cache miss. This script never touches Docker images or volumes, and it never
@@ -16,6 +17,18 @@
 # day's writes have some room. A cache already at or under its cap is left alone
 # even if it is above that 80% mark. Age-only deletion cannot enforce the cap
 # when every file is from the last day.
+#
+# --extra-go-cache NAME=DIR:MAXMB (repeatable) puts one more Go build cache under a cap and trims
+# it exactly like go-build: for a GOCACHE that lives outside --root, such as the one a Docker
+# volume holds (/var/lib/docker/volumes/<volume>/_data). NAME is [a-z0-9-]+, DIR an absolute,
+# normalised path. DIR must hold the README that Go writes into every build cache ("cached build
+# artifacts"); a directory without it is refused and never touched, so a mistyped path can not
+# be emptied. A DIR that does not exist is skipped. Its size and cap are reported as
+# cache="extra-NAME" in the --prom file and it counts for exit status 3 like the others.
+#
+# Only files are deleted: the directories of a Go build cache (the 256 shard directories 00..ff
+# that Go creates once, when a build starts) are kept, because a build that is already running
+# does not create them again.
 #
 # A cache that is still over its cap after everything the script may delete is a
 # failure, not a quiet log line: the script prints ALERT on stderr and exits 3.
@@ -40,9 +53,35 @@ LOW_WATER_PCT=80
 # Skip files written this recently: they may still be mid-rename.
 FRESH_SECONDS=30
 DRY_RUN=0
+# --extra-go-cache entries, three parallel arrays (name, directory, cap in MB).
+EXTRA_NAMES=()
+EXTRA_DIRS=()
+EXTRA_CAPS=()
 
 die() { echo "prune.sh: $*" >&2; exit 2; }
 log() { echo "prune.sh: $*"; }
+
+# add_extra_go_cache NAME=DIR:MAXMB
+add_extra_go_cache() {
+  local spec="$1" name dir cap n
+  [[ "${spec}" =~ ^([a-z0-9][a-z0-9-]*)=(/[^:]+):([0-9]+)$ ]] \
+    || die "--extra-go-cache wants NAME=/absolute/dir:MAXMB with NAME in [a-z0-9-] (got '${spec}')"
+  name="${BASH_REMATCH[1]}"; dir="${BASH_REMATCH[2]}"; cap="${BASH_REMATCH[3]}"
+  case "${dir}/" in
+    */../*|*/./*|*//*) die "--extra-go-cache ${name}: the path must be normalised (no '..', '.' or '//'): ${dir}" ;;
+  esac
+  if (( ${#EXTRA_NAMES[@]} > 0 )); then
+    for n in "${EXTRA_NAMES[@]}"; do
+      [[ "${n}" != "${name}" ]] || die "--extra-go-cache: the name ${name} is used twice"
+    done
+  fi
+  EXTRA_NAMES+=("${name}"); EXTRA_DIRS+=("${dir}"); EXTRA_CAPS+=("${cap}")
+}
+
+# is_go_build_cache <dir>: Go writes this README into the root of every build cache it creates.
+is_go_build_cache() {
+  [[ -f "$1/README" && ! -L "$1/README" ]] && grep -q 'cached build artifacts' "$1/README" 2>/dev/null
+}
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -51,9 +90,10 @@ while [[ $# -gt 0 ]]; do
     --go-mod-max-mb) GO_MOD_MAX_MB="${2:-}"; shift 2 ;;
     --npm-max-mb) NPM_MAX_MB="${2:-}"; shift 2 ;;
     --mod-min-age-days) MOD_MIN_AGE_DAYS="${2:-}"; shift 2 ;;
+    --extra-go-cache) add_extra_go_cache "${2:-}"; shift 2 ;;
     --prom) PROM="${2:-}"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
-    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set -euo pipefail/p' "$0" | sed '$d'; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
 done
@@ -157,7 +197,11 @@ trim_to_size() {
       deleted_kb=$(( deleted_kb + k ))
       remain=$(( remain - k ))
     done < <(list_prunable_files "${dir}" "${cutoff}")
-    find -P "${dir}" -xdev -mindepth 1 -depth -type d -empty -delete 2>/dev/null || true
+    # -mindepth 2: the first level of a Go build cache is its 256 shard directories (00..ff), which
+    # Go creates once when a build starts (cmd/go/internal/cache.Open) and never again, so a build that
+    # is already running would fail its next write into one that was removed. Deeper empty
+    # directories (the npm cache has them) are still cleaned up.
+    find -P "${dir}" -xdev -mindepth 2 -depth -type d -empty -delete 2>/dev/null || true
     current="$(size_mb "${dir}")"
     log "${dir}: trimmed by size (oldest first, pass ${pass}): deleted ${deleted} file(s) (~${deleted_kb} KB); now ${current} MB (cap ${max_mb} MB, low-water ${target_mb} MB)"
     if (( deleted == 0 )); then
@@ -211,10 +255,37 @@ trim_to_size "${ROOT}/go-build" "${GO_BUILD_MAX_MB}"
 prune_modcache "${ROOT}/go-mod" "${GO_MOD_MAX_MB}"
 trim_to_size "${ROOT}/npm" "${NPM_MAX_MB}"
 
+# The extra Go build caches. A directory that exists but is not a Go build cache is refused and
+# left alone, and its real size still goes into the report, so a wrong path shows up as an
+# over-cap alert instead of a cache that is silently never trimmed. A symlinked directory is
+# refused by trim_to_size.
+EXTRA_MB=()
+extra_i=0
+while (( extra_i < ${#EXTRA_NAMES[@]} )); do
+  extra_name="${EXTRA_NAMES[extra_i]}"; extra_dir="${EXTRA_DIRS[extra_i]}"; extra_cap="${EXTRA_CAPS[extra_i]}"
+  if [[ ! -d "${extra_dir}" ]]; then
+    log "extra-${extra_name}: ${extra_dir} does not exist, skipping"
+    EXTRA_MB+=(0)
+  elif ! is_go_build_cache "${extra_dir}"; then
+    echo "prune.sh: WARNING: extra-${extra_name}: ${extra_dir} has no Go build cache README, refusing to touch it" >&2
+    EXTRA_MB+=("$(size_mb "${extra_dir}")")
+  else
+    trim_to_size "${extra_dir}" "${extra_cap}"
+    EXTRA_MB+=("$(size_mb "${extra_dir}")")
+  fi
+  extra_i=$(( extra_i + 1 ))
+done
+
 go_build_mb="$(size_mb "${ROOT}/go-build")"
 go_mod_mb="$(size_mb "${ROOT}/go-mod")"
 npm_mb="$(size_mb "${ROOT}/npm")"
-log "done: go-build ${go_build_mb} MB, go-mod ${go_mod_mb} MB, npm ${npm_mb} MB"
+extra_summary=""
+extra_i=0
+while (( extra_i < ${#EXTRA_NAMES[@]} )); do
+  extra_summary="${extra_summary}, extra-${EXTRA_NAMES[extra_i]} ${EXTRA_MB[extra_i]} MB"
+  extra_i=$(( extra_i + 1 ))
+done
+log "done: go-build ${go_build_mb} MB, go-mod ${go_mod_mb} MB, npm ${npm_mb} MB${extra_summary}"
 
 # A dry run deletes nothing, so it has no say on whether a cap can be reached.
 if (( DRY_RUN )); then exit 0; fi
@@ -223,6 +294,11 @@ cache_rows() { # one "<name> <size_mb> <cap_mb>" row per cache, from the sizes m
   echo "go-build ${go_build_mb} ${GO_BUILD_MAX_MB}"
   echo "go-mod ${go_mod_mb} ${GO_MOD_MAX_MB}"
   echo "npm ${npm_mb} ${NPM_MAX_MB}"
+  local i=0
+  while (( i < ${#EXTRA_NAMES[@]} )); do
+    echo "extra-${EXTRA_NAMES[i]} ${EXTRA_MB[i]} ${EXTRA_CAPS[i]}"
+    i=$(( i + 1 ))
+  done
 }
 
 # write_prom: the textfile is replaced atomically (a scrape never sees half a file). node_exporter
