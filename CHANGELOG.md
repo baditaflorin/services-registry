@@ -1,5 +1,6 @@
 ## 2026-12-18
 
+- `scripts/ci-cache/variants/0pipe-prune.sh` (the script of the 0pipe3 build VM) caps extra Go build caches with `--extra-go-cache NAME=DIR:MAXMB` (refuses a directory without Go's cache README) and keeps the 256 shard directories of a Go cache when a trim empties them. 0pipe3 runs it every six hours and caps the two Docker-volume caches that had no prune. Runbook: "2026-12-18: six-hourly prune and Go caches in Docker volumes" in `docs/runbooks/woodpecker-ci-go-cache-pilot.md`.
 - Define an opt-in bounded cache-route configuration for a principal-verified gateway path. No service is enabled by this schema change.
 
 ## 2026-12-15

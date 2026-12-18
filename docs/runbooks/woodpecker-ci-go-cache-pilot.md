@@ -158,18 +158,21 @@ observed 0own-build-worker script (SHA-256 `9150b2335c7bbc558f4f3961658a4497154f
 On 2026-11-25, the deployed scripts on infer-builder-ci and docker-build-lv3
 matched the 0pipe variant's SHA-256 as well; their unit flags differ.
 This reference does not deploy or select the 0pipe variant anywhere, and does
-not establish which version unexamined hosts run. The live 0pipe unit still runs
-once per day.
+not establish which version unexamined hosts run. The live 0pipe unit still ran
+once per day when this was written (2026-11-25); the 0pipe3 build VM that replaced it
+is covered in "2026-12-18: six-hourly prune and Go caches in Docker volumes" below.
 
 **Pruning can overlap builds.** No shared admission barrier currently prevents
 Woodpecker, fleet-job, Buildx or other clients from using a cache during a prune.
 The Go module cache is pruned by modification age, which does not establish that
 a module is unused. The build and npm cache file checks likewise do not lock out
 readers. The script has no lock against other invocations. A one-time process
-check or a lock held only by the prune process does not close these races. Do not
-add runs or increase their frequency until all cache consumers and the cleanup
-share an enforced exclusion protocol and it has been tested end to end. This
-note does not change the currently running schedule.
+check or a lock held only by the prune process does not close these races. This
+paragraph was written on 2026-11-25 and asked for an exclusion protocol before
+any prune ran more often; see "2026-12-18: six-hourly prune and Go caches in
+Docker volumes" below for what was tested since and why the go-build and npm
+trims now run every six hours on 0pipe3. The module cache part of the warning
+still stands.
 
 The `ci_cache_prune_size_bytes` and `ci_cache_prune_over_cap` series report the
 sizes *after* the last completed run; between runs they do not measure the growing
@@ -178,6 +181,84 @@ independently, including the daily low point. On 2026-11-25 0pipe-build's last
 seven days had a minimum of about 127 GiB available; after its 03:17 UTC prune
 completed at 03:41 UTC, it had about 263 GiB available. A linear forecast across
 the daily cleanup cycle is not a guaranteed exhaustion date.
+
+## 2026-12-18: six-hourly prune and Go caches in Docker volumes
+
+**What happened.** The 0pipe3 build VM filled its root file system on 2026-12-15 and
+again on 2026-12-16 (7.8 % free at 22:48 UTC), and the load controller drained all of
+its Woodpecker slots at its 10 % stop line. A drained node does no work, so the disk
+stayed at 9-14 % until the next 03:15 prune. Three causes:
+
+- The 0pipe3 build VM ran only the base timer (daily 03:15). The old 0pipe host had
+  run the same prune every six hours (`fleet-state` `hosts/0pipe/ci-cache`), and that
+  drop-in was not carried over in the 2026-12-14 migration.
+- 28 slots write 6-8 GB an hour into `/var/cache/woodpecker-ci/go-build` under a full
+  queue: 24 GB after one prune, 164 GB 18 hours later. The scheduled runs on
+  2026-12-17 and 2026-12-18 trimmed 114 GiB and 141 GiB.
+- Two more Go build caches live in Docker volumes that no prune touched:
+  `fleet-job-cache-gucapi-gocache` (82 GB on 12-16, 20-40 GB a day at peak) and
+  `ci-replay-gocache` (19-22 GB).
+
+**What changed.**
+
+- `variants/0pipe-prune.sh` (the script 0pipe3 runs at
+  `/root/ci-cache-pilot/scripts/prune.sh`) takes `--extra-go-cache NAME=DIR:MAXMB`,
+  repeatable. The directory must hold the README that Go writes into every build
+  cache; any other directory is refused and never touched. The extra caches are
+  trimmed like go-build, reported as `cache="extra-NAME"` in the textfile and count
+  for exit status 3.
+- The same script no longer removes the 256 shard directories (`00`..`ff`) of a Go
+  build cache when a trim empties them. Go creates them once, in
+  `cmd/go/internal/cache.Open`, when a build starts and never again, so a build that
+  is already running would fail its next write into a removed one. The earlier script
+  removed 7 of the 256 in the test below.
+- 0pipe3: timer `00,06,12,18:15` (hostconf file
+  `woodpecker-ci-cache-prune-timer-six-hour`), caps `go-build` 28 GB, gucapi 30 GB,
+  ci-replay 12 GB (`woodpecker-ci-cache-prune-caps`), start timeout one hour
+  (`woodpecker-ci-cache-prune-timeout`). Worst case between runs is the cap plus six
+  hours of growth (28 GB + 48 GB for go-build, so about 76 GB) instead of 164 GB.
+- The script is deployed by copying it to the host; its SHA-256 is
+  `93738fb8f0ad12959aaec6b2c93a315d69c216bb95bac3981a12732f56968b8b`.
+
+**Tested against running builds.** Two containers (`golang:1.26`) shared one
+`GOCACHE` and ran `go build std cmd/go` without `-a`, so each reads what the other
+wrote, six times each, while the script trimmed the same directory every two seconds
+down to a 20 MB cap (anything older than 30 seconds is eligible; production caps are
+1000 times larger). The earlier script (sha `cb5ee642cff9`): 12 builds, 0 failures,
+103 trim runs, 249 of the 256 shard directories left at the end. The new script: 12
+builds, 0 failures, 104 trim runs, all 256 shard directories left. Both ran on
+2026-12-18 on the 0pipe3 build VM next to production load.
+
+The earlier script had 0 failures although it removed 7 shard directories, because
+every `go build` re-creates all 256 when it opens the cache (`cache.Open`). A build
+that is already running does not: `copyFile` opens its target with `O_CREATE` and no
+`MkdirAll`, so a write into a removed shard directory fails with ENOENT and fails the
+build. The 20-second test builds did not hit that window, which is why the change
+above keeps the directories instead of relying on the test. The test does not prove
+that a deletion can never hit an entry a build is about to read, only that none did in
+24 builds and that Go treats a missing entry as a miss.
+
+**What is still open.**
+
+- The module cache (`go-mod`) is still pruned by directory age only (14 days) and only
+  above its cap (5.6 of 6.1 GB on 2026-12-18). A faster schedule detects the crossing
+  earlier; it does not make a deletion of a module a running build reads any safer.
+- A new Go cache volume (any `fleet-job-cache-*-gocache`, `ci-replay-gocache`
+  neighbours) is not capped until it is added to the unit's command line. A volume
+  with another layout (`fleet-job-cache-hubrf-go` holds `build/` and `mod/`) has no
+  README at its root and is refused by design.
+- I/O cost of a six-hourly run. The trial note above ("do not re-enable a periodic
+  prune ... on this shared HDD host") is about the old 0pipe host. 0pipe3's guest sees a
+  non-rotational virtual disk (what backs it on the hypervisor is not established
+  here); its manual run of 2026-12-15 deleted 144 GB in 22 minutes and its scheduled
+  runs of 2026-12-17 and 12-18 completed under the unit's `nice 19` and idle I/O class.
+  The first six-hourly runs are watched (guest I/O pressure, controller state) and the
+  result is added here.
+- Other build hosts were not looked at. Over 60 hours the lowest free space was 5.2 %
+  on both 0mcp build nodes, 4.9 % on the Kamatera node and 10.0 % on infer-builder-ci.
+- Rollback on 0pipe3: restore the previous `caps.conf` ExecStart line, remove the
+  timer drop-in, `systemctl daemon-reload`; the old script still runs with the old
+  command line (backup `prune.sh.before-extra-go-cache-20261218`).
 
 ## What the first run on a real host showed
 
