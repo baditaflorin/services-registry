@@ -247,6 +247,17 @@
       },
       "description": "Operational additional source allow rules for a gateway-ip-allowlisted service. Entries must be exact-host IPv4 /32 or IPv6 /128 CIDRs; these are additive and do not replace standard renderer allow rules. Kept out of services-public.json."
     },
+    "scoped_cache_route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "rate_per_second", "burst"],
+      "properties": {
+        "source": {"type": "string", "description": "A single canonical public IPv4 /32 source."},
+        "rate_per_second": {"type": "integer", "minimum": 1, "maximum": 1000},
+        "burst": {"type": "integer", "minimum": 1, "maximum": 10000}
+      },
+      "description": "Explicit bounded, principal-verified fetch-cache route. Valid only for the protected fetch-cache vhost; it does not change legacy source allowlists. Kept out of services-public.json."
+    },
     "gateway_rate_limit": {
       "type": "string",
       "enum": ["api_per_ip", "allowlisted-sources-exempt"],

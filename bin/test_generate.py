@@ -752,6 +752,36 @@ class TestMCPProjection(unittest.TestCase):
         self.assertIsNone(project(entry))
 
 
+class TestScopedCacheRoute(unittest.TestCase):
+    BASE = {"id": "infrastructure-fetch-cache", "network_exposure": "gateway-ip-allowlisted",
+            "access_tier": "infra-privileged", "auth": {"type": "api_key"}}
+
+    def test_explicit_bounded_exact_source(self):
+        generate.validate_scoped_cache_route(self.BASE)
+        entry = {**self.BASE, "scoped_cache_route": {
+            "source": "8.8.8.8/32", "rate_per_second": 10, "burst": 20}}
+        generate.validate_scoped_cache_route(entry)
+        self.assertNotIn("scoped_cache_route", generate.to_public_entry(entry))
+
+    def test_rejects_bad_scope_sources_and_limits(self):
+        route = {"source": "8.8.8.8/32", "rate_per_second": 10, "burst": 20}
+        bad = [
+            {"id": "unrelated"}, {"network_exposure": "gateway-public"},
+            {"access_tier": "service"}, {"auth": {"type": "none"}},
+            {"scoped_cache_route": None},
+            {"scoped_cache_route": {**route, "source": "10.1.1.1/32"}},
+            {"scoped_cache_route": {**route, "source": "100.92.211.122/32"}},
+            {"scoped_cache_route": {**route, "source": "8.8.8.0/24"}},
+            {"scoped_cache_route": {**route, "rate_per_second": True}},
+            {"scoped_cache_route": {**route, "rate_per_second": 0}},
+            {"scoped_cache_route": {**route, "burst": 10001}},
+            {"scoped_cache_route": {**route, "unknown": True}},
+        ]
+        for change in bad:
+            with self.subTest(change=change), self.assertRaises(SystemExit):
+                generate.validate_scoped_cache_route({**self.BASE, "scoped_cache_route": route, **change})
+
+
 class TestAllowedSourceIPs(unittest.TestCase):
     BASE = {
         "id": "apikey-service",

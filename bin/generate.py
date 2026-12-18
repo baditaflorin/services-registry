@@ -779,6 +779,33 @@ def compute_network_exposure(entry: dict, ov: dict) -> str | None:
     return None
 
 
+def validate_scoped_cache_route(entry: dict) -> None:
+    """The route is explicit, bounded and confined to the protected cache."""
+    if "scoped_cache_route" not in entry:
+        return
+    route = entry["scoped_cache_route"]
+    service_id = entry.get("id", "<unknown>")
+    if (service_id != "infrastructure-fetch-cache" or
+            entry.get("network_exposure") != "gateway-ip-allowlisted" or
+            entry.get("access_tier") != "infra-privileged" or
+            not isinstance(entry.get("auth"), dict) or
+            entry["auth"].get("type") != "api_key"):
+        sys.exit(f"ERROR: {service_id} scoped_cache_route requires the protected cache vhost")
+    if not isinstance(route, dict) or set(route) != {"source", "rate_per_second", "burst"}:
+        sys.exit(f"ERROR: {service_id} scoped_cache_route requires source, rate_per_second and burst")
+    try:
+        source = ipaddress.ip_network(route["source"], strict=True)
+    except (ValueError, TypeError):
+        sys.exit(f"ERROR: {service_id} scoped_cache_route source must be a public IPv4 /32")
+    if (source.version != 4 or source.prefixlen != 32 or
+            str(source) != route["source"] or not source.network_address.is_global):
+        sys.exit(f"ERROR: {service_id} scoped_cache_route source must be a public IPv4 /32")
+    for name, maximum in (("rate_per_second", 1000), ("burst", 10000)):
+        value = route[name]
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= maximum:
+            sys.exit(f"ERROR: {service_id} scoped_cache_route {name} must be an integer between 1 and {maximum}")
+
+
 def validate_allowed_source_ips(entry: dict) -> None:
     """Validate additive nginx source allow rules fail-closed.
 
@@ -1107,7 +1134,7 @@ def make_entry(repo: dict, by_slug: dict, rules: list[dict]) -> dict | None:
               # gateway-ip-allowlisted vhost. These are additive: the
               # renderer retains its standard loopback/LAN/gateway rules.
               # This is operational metadata and intentionally not public.
-              "allowed_source_ips",
+              "allowed_source_ips", "scoped_cache_route",
               # Request path prefixes that bypass the keystore gate entirely
               # (fleet-runner nginx-render → PublicPathPrefixes; the matching
               # container-side knob is go-common's KeystoreOpts.
@@ -1545,6 +1572,7 @@ def build(overrides: dict) -> list[dict]:
     entries = sorted(seen.values(), key=lambda e: (e.get("mesh", "private"), e["id"]))
     for entry in entries:
         validate_allowed_source_ips(entry)
+        validate_scoped_cache_route(entry)
         validate_public_path_prefixes(entry)
         validate_cors(entry)
         validate_gateway_rate_limit(entry)
