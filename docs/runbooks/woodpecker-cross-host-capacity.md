@@ -205,6 +205,21 @@ Never commit the rendered templates: they contain private routing coordinates.
 
 ## Run one controller per control plane
 
+### Agent filters and concurrent writers
+
+Woodpecker agent PATCH replaces `name`, `filters` and `no_schedule` together.
+The load controller carries forward the filters it observed when changing
+`no_schedule`; this prevents an ordinary controller update from dropping those
+filters. An absent or malformed filters field blocks the update, including a
+drain; investigate the API response promptly if that happens. Explicit null and
+empty maps are preserved. This is not an atomic update: a filter or operator
+hold changed after the observation can still be overwritten. Until the server provides a tested
+conditional update, coordinate all agent-record writers under one verified
+owner before changing filters or holds. Do not rely on a post-update read to
+prove that a concurrent drain was never briefly cleared. The controller's
+existing ownership and recovery gates remain necessary and are not a lock for
+other writers.
+
 Install the controller executable, copy
 `templates/woodpecker-load-controller@.service`, and create one JSON config and
 root-managed token file per control plane. Do not enable an instance yet: the

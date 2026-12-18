@@ -1809,14 +1809,29 @@ class IndependentCpuBusyTests(unittest.TestCase):
 
 
 class HTTPClientPatchBody(unittest.TestCase):
-    def test_drain_patch_keeps_name_and_custom_labels(self):
+    def test_drain_and_restore_keep_agent_filters(self):
         client = controller.HTTPClient("http://woodpecker.invalid", "token")
         sent = []
         client._request = lambda path, method="GET", payload=None: sent.append((path, method, payload))
-        client.set_no_schedule({"id": 7, "name": "builder-a", "no_schedule": False, "custom_labels": {"site": "x", "mem": "l"}}, True)
-        client.set_no_schedule({"id": 8, "name": "builder-b", "no_schedule": True}, False)
-        self.assertEqual(sent[0], ("/api/agents/7", "PATCH", {"name": "builder-a", "no_schedule": True, "custom_labels": {"site": "x", "mem": "l"}}))
-        self.assertEqual(sent[1][2], {"name": "builder-b", "no_schedule": False, "custom_labels": {}})
+        filters = {"site": "x", "!required": "true"}
+        client.set_no_schedule({"id": 7, "name": "builder-a", "no_schedule": False, "custom_labels": {"site": "x", "mem": "l"}, "filters": filters}, True)
+        client.set_no_schedule({"id": 8, "name": "builder-b", "no_schedule": True, "filters": filters}, False)
+        client.set_no_schedule({"id": 9, "name": "builder-c", "no_schedule": False, "filters": None}, True)
+        client.set_no_schedule({"id": 10, "name": "builder-d", "no_schedule": False, "filters": {}}, True)
+        self.assertEqual(sent[0], ("/api/agents/7", "PATCH", {"name": "builder-a", "no_schedule": True, "custom_labels": {"site": "x", "mem": "l"}, "filters": filters}))
+        self.assertEqual(sent[1][2], {"name": "builder-b", "no_schedule": False, "custom_labels": {}, "filters": filters})
+        self.assertIsNone(sent[2][2]["filters"])
+        self.assertEqual(sent[3][2]["filters"], {})
+
+    def test_missing_or_malformed_filters_never_patch(self):
+        client = controller.HTTPClient("http://woodpecker.invalid", "token")
+        sent = []
+        client._request = lambda path, method="GET", payload=None: sent.append((path, method, payload))
+        for field in ({}, {"filters": []}, {"filters": {"site": 7}}, {"filters": {7: "x"}}):
+            for value in (True, False):
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    client.set_no_schedule({"id": 7, "name": "builder-a", **field}, value)
+        self.assertEqual(sent, [])
 
 
 BLACK_HOLE_ERROR = "Error response from daemon: Minimum memoryswap limit should be larger than memory limit"

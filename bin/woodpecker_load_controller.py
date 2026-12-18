@@ -820,9 +820,16 @@ class HTTPClient:
         return errors
 
     def set_no_schedule(self, agent: dict[str, Any], value: bool) -> None:
-        # Woodpecker 3.17 stores only name and no_schedule from a PATCH, and a body without name stores an empty name (the agent keeps
-        # running, but the controller can no longer find it). Tested 2026-10-30: custom_labels survive a PATCH that leaves them out.
-        # They are sent anyway so a Woodpecker version that replaces the whole record cannot clear the routing labels.
+        # Woodpecker PATCH replaces name, filters and no_schedule. Preserve the
+        # observed filters as well as the name and custom labels. This snapshot
+        # is not a compare-and-swap: concurrent agent writers must be coordinated.
+        # A missing or malformed field is not evidence that filters are empty.
+        # The Woodpecker agent schema emits this map even when it is null.
+        if "filters" not in agent or (agent["filters"] is not None and (
+            not isinstance(agent["filters"], dict)
+            or any(not isinstance(key, str) or not isinstance(item, str) for key, item in agent["filters"].items())
+        )):
+            raise ValueError("agent filters missing or malformed; no update sent")
         self._request(
             f"/api/agents/{agent['id']}",
             method="PATCH",
@@ -830,6 +837,7 @@ class HTTPClient:
                 "name": agent["name"],
                 "no_schedule": value,
                 "custom_labels": agent.get("custom_labels") or {},
+                "filters": agent["filters"],
             },
         )
 
