@@ -5456,7 +5456,7 @@
     "params": [
       {"name": "target", "required": true, "type": "string", "description": "Company website URL. Funding signals are extracted from /about, /press, /investors and related...", "example": "example.com"}
     ],
-    "version": "2.7.6",
+    "version": "2.7.7",
     "env": {"GRAPH_ENABLED": "true", "GRAPH_COLLECTOR_URL": "https://fleet-graph.0exec.com", "FLEET_FETCH_CACHE_SPIFFE": "dual", "XAUTH_TRUST_MODE": "shadow"},
     "container_port": 8290,
     "description": "Microservice for Funding Detector",
@@ -5955,6 +5955,11 @@
   },
   "infrastructure-fetch-cache": {
     "compose_dir": "/opt/services/go-infrastructure-fetch-cache",
+    "scoped_cache_route": {
+      "source": "78.46.14.178/32",
+      "rate_per_second": 10,
+      "burst": 20
+    },
     "params": [
       {"name": "url", "required": true, "type": "string", "description": "Absolute http(s) URL to fetch through the cache.", "example": "https://example.com/"},
       {"name": "capture", "required": false, "type": "boolean", "description": "Explicitly store one fresh live response to the optional capture store. Requires source=live; defaults to false."},
@@ -6294,7 +6299,7 @@
     "example_path": "/?target=https://example.com",
     "host_port": 8292,
     "placement": "replicable",
-    "version": "1.7.13",
+    "version": "1.7.14",
     "internal_direct": true,
     "trl": 7,
     "trl_assessed_at": "2026-08-01",
@@ -6404,7 +6409,7 @@
     "mcp_ready": true,
     "mcp_tool_count": 1,
     "mcp_assessed_at": "2026-08-07T11:47:15.89009327Z",
-    "version": "1.33.59",
+    "version": "1.33.60",
     "depends_on": ["infrastructure-fetch-cache"],
     "fetch_cache_api_key_file_mount": true,
     "spiffe_workload": true,
@@ -9807,7 +9812,7 @@
     "trl_ceiling": null,
     "trl_ceiling_reason": null,
     "trl_evidence": "No audit-reset commit found -- genuine incremental hardening across 10+ rounds. Confirmed real table domain_social_profiles (~1.29M rows, tool_name='social-graph'). Tested against 600 real domains. Fixed: Weibo URL-routing prefixes (u/p/n) were being stored as the actual handle -- confirmed live in production, 144 rows literally have handle=\"u\", and CJK nicknames under /n/ were replaced with the literal string \"n\"; also fixed hyphenated-domain brand matching and wired Facebook's fb-page widget as a genuine owned-profile signal while correctly leaving fb-like alone (its link is often self-referential, not an identity claim). On a 517-domain corpus: domains with >=1 owned profile 169->179, zero regressions, no new false positives in a 25-profile precision spot-check. See github.com/baditaflorin/go_social_graph PR #18.",
-    "version": "2.6.11",
+    "version": "2.7.0",
     "mcp_ready": true,
     "mcp_tool_count": 1,
     "mcp_assessed_at": "2026-08-07T11:47:15.89009327Z",
