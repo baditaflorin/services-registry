@@ -5955,6 +5955,11 @@
   },
   "infrastructure-fetch-cache": {
     "compose_dir": "/opt/services/go-infrastructure-fetch-cache",
+    "scoped_cache_route": {
+      "source": "78.46.14.178/32",
+      "rate_per_second": 10,
+      "burst": 20
+    },
     "params": [
       {"name": "url", "required": true, "type": "string", "description": "Absolute http(s) URL to fetch through the cache.", "example": "https://example.com/"},
       {"name": "capture", "required": false, "type": "boolean", "description": "Explicitly store one fresh live response to the optional capture store. Requires source=live; defaults to false."},
