@@ -263,6 +263,16 @@ graded interval independently. The full-drain recovery barrier is recorded
 before the drain request, including when its response is lost; new pressure
 restarts the recovery window. Operator-held agents are not reopened.
 
+A resume level applies only to a signal that closed the host: it is latched
+(`latched_breaches` in the state and in `node_observed`) when its breach lasts
+`stop_samples` (at once for physical memory and critical backing storage) and
+released at its resume level. Other signals only need to stay below their stop
+level, so a disk resting between stop and resume cannot hold slots closed
+forever. When slots the controller closed stay closed although headroom asks for
+them for `under_target_alert_seconds` (default 900), it logs `node_under_target`
+with the reason, once per period:
+`journalctl -u 'woodpecker-load-controller@*' -o cat | grep node_under_target`.
+
 ### Gate guest-backed workers on hypervisor storage
 
 Guest filesystem metrics do not describe the hypervisor filesystem that stores

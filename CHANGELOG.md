@@ -1,5 +1,6 @@
 ## 2026-12-21
 
+- `bin/woodpecker_load_controller.py`: closed slots reopen again. Reopening required every signal at its resume level, also signals that never closed anything (on 0pipe3, disk between stop 10 % and resume 15 % or physical memory in its band), so graded closes were a one-way ratchet. A resume level now applies only to the signal that drained the host (`latched_breaches`), and a new `node_under_target` warning is logged when controller-closed slots stay closed for 15 minutes despite headroom.
 - examples: services.examples.json refreshed by the nightly check (error 53, gated 48, no-data 27, ok 252, rejected 9, unprobed 2); 78 state change(s): `a11y-quick` ok->error, `accessibility-score` ok->error, `ad-density` ok->error, `address-extractor` ok->rejected, `analyze-headers` ok->rejected, `api-extractor` ok->error, `api-first` ok->error, `biz-classifier` ok->rejected, ....
 - verify-examples-publish: an open `bot/examples-*` PR older than 6 h is closed as superseded instead of blocking every later night. PR #1253 (CI green) had stayed open since 2026-11-25 because `ci wait` timed out in a long queue, so the committed `services.examples.json` and the hub's example chips were 26 days old. The CI wait is now 30 min (unit timeout 50 min).
 

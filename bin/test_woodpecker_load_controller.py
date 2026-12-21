@@ -323,7 +323,7 @@ class HostAdmissionTests(unittest.TestCase):
         node["graded"]={"min_open_slots":1,"open_samples":1,"close_samples":1,"memory_full_pct":60}
         controller.validate_config(config)
         client=FakeClient([{"id":1,"name":"builder-agent","no_schedule":True,"last_contact":1000,"capacity":1}])
-        state={"version":2,"nodes":{"builder-a":{"managed_agent_ids":["1"],"recovery_samples":0,
+        state={"version":2,"nodes":{"builder-a":{"managed_agent_ids":["1"],"recovery_samples":0,"latched_breaches":["physical_memory"],
                 "previous_snapshot":{"cpu_idle_seconds":100,"cpu_total_seconds":101,"memory_available_pct":80,"disk_available_pct":80}}}}
         guest=('node_cpu_seconds_total{cpu="0",mode="idle"} 101\nnode_cpu_seconds_total{cpu="0",mode="user"} 1\nnode_load1 0.1\n'
                'node_memory_MemAvailable_bytes 800\nnode_memory_MemTotal_bytes 1000\n'
@@ -1646,6 +1646,89 @@ class GradedAdmissionTests(unittest.TestCase):
 
 
 
+class ReopenHysteresisTests(unittest.TestCase):
+    """Closed slots must come back once the signal that closed them recovered; a signal that
+    merely rests between its stop and resume level must not keep them closed forever."""
+
+    def setup_host(self, closed, **node_state):
+        config = config_v2()
+        config["thresholds"] = copy.deepcopy(LOAD_THRESHOLDS)
+        config["thresholds"].update(disk_stop_pct=10, disk_resume_pct=15)
+        config["resume_samples"] = 2
+        config["stop_samples"] = 3
+        config["nodes"] = config["nodes"][:1]
+        config["minimum_schedulable_nodes"] = 0
+        node = config["nodes"][0]
+        node["agent_names"] = ["g1", "g2", "g3"]
+        node["graded"] = {"load_per_cpu_full": 0.5, "open_samples": 1, "close_samples": 1}
+        now = controller.time.time()
+        client = FakeClient([
+            {"id": i, "name": f"g{i}", "capacity": 1, "no_schedule": i in closed, "last_contact": now}
+            for i in (1, 2, 3)
+        ])
+        state = {"nodes": {"builder-a": dict(node_state, managed_agent_ids=[str(i) for i in closed])}}
+        return config, client, state
+
+    def cycle(self, config, client, state, disk_free, times=1):
+        events = []
+        before = 'mountpoint="/"} 200\nnode_filesystem_size_bytes'
+        self.assertIn(before, load_metrics(0.1))
+        metrics = load_metrics(0.1).replace(before, f'mountpoint="/"}} {disk_free}\nnode_filesystem_size_bytes')
+        with patch.object(controller, "fetch_text", return_value=metrics), \
+                patch.object(controller, "log_event", side_effect=lambda **f: events.append(f)):
+            for _ in range(times):
+                controller.run_cycle_v2(config, state, client, apply=True)
+        return events
+
+    def test_partial_close_reopens_with_disk_between_stop_and_resume(self):
+        config, client, state = self.setup_host((2, 3))
+        self.cycle(config, client, state, disk_free=140, times=2)
+        self.assertEqual(client.changed, [(2, False), (3, False)])
+
+    def test_full_drain_by_another_signal_reopens_with_disk_in_the_band(self):
+        config, client, state = self.setup_host((1, 2, 3), full_drain_pending_recovery=True, latched_breaches=["io"])
+        self.cycle(config, client, state, disk_free=140, times=4)
+        self.assertEqual(client.changed, [(1, False), (2, False), (3, False)])
+
+    def test_disk_drain_waits_for_the_disk_resume_level(self):
+        config, client, state = self.setup_host(())
+        self.cycle(config, client, state, disk_free=90, times=3)
+        self.assertEqual({c for c in client.changed}, {(1, True), (2, True), (3, True)})
+        client.changed.clear()
+        self.cycle(config, client, state, disk_free=140, times=5)
+        self.assertEqual(client.changed, [])
+        self.assertEqual(state["nodes"]["builder-a"]["latched_breaches"], ["disk"])
+        self.cycle(config, client, state, disk_free=160, times=2)
+        self.assertEqual(client.changed, [(1, False)])
+
+    def test_a_breach_too_short_to_drain_is_not_latched(self):
+        config, client, state = self.setup_host((2, 3))
+        self.cycle(config, client, state, disk_free=90)
+        self.assertEqual(state["nodes"]["builder-a"]["latched_breaches"], [])
+        self.cycle(config, client, state, disk_free=140)
+        self.assertEqual(client.changed, [(2, False)])
+
+    def test_under_target_is_logged_once_per_period(self):
+        config, client, state = self.setup_host((1, 2, 3), latched_breaches=["disk"])
+        config["under_target_alert_seconds"] = 60
+        events = self.cycle(config, client, state, disk_free=140)
+        self.assertFalse([e for e in events if e["event"] == "node_under_target"])
+        state["nodes"]["builder-a"]["under_target_since"] -= 61
+        events = self.cycle(config, client, state, disk_free=140, times=2)
+        alerts = [e for e in events if e["event"] == "node_under_target"]
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0]["latched_breaches"], ["disk"])
+        self.assertEqual(alerts[0]["reopenable_slots"], 3)
+
+    def test_under_target_ignores_operator_holds(self):
+        config, client, state = self.setup_host((2, 3))
+        state["nodes"]["builder-a"]["managed_agent_ids"] = []
+        state["nodes"]["builder-a"]["under_target_since"] = 0
+        events = self.cycle(config, client, state, disk_free=800)
+        self.assertFalse([e for e in events if e["event"] == "node_under_target"])
+        self.assertNotIn("under_target_since", state["nodes"]["builder-a"])
+
+
 class IndependentCpuBusyTests(unittest.TestCase):
     def metrics(self, idle, user, system=10, load=0.1):
         return (f'node_cpu_seconds_total{{cpu="0",mode="idle"}} {idle}\n'
@@ -1683,7 +1766,7 @@ class IndependentCpuBusyTests(unittest.TestCase):
         client = FakeClient([{"id": 1, "name": "builder-agent", "no_schedule": False}])
         state = {"nodes": {}}
         samples = [(1000, self.metrics(80,10)), (1030, self.metrics(85,35)),
-                   (1060, self.metrics(90,60)), (1090, self.metrics(115,65,load=1.3)),
+                   (1060, self.metrics(90,60)), (1090, self.metrics(115,65,load=1.6)),
                    (1120, self.metrics(140,70)), (1150, self.metrics(165,75))]
         with patch.object(controller, "fetch_text") as fetch, patch.object(controller.time, "time") as clock, patch.object(controller, "log_event"):
             for now, metrics in samples:
@@ -1721,7 +1804,7 @@ class IndependentCpuBusyTests(unittest.TestCase):
         config = self.config()
         config["nodes"][0]["graded"] = {"min_open_slots": 1, "open_samples": 1, "close_samples": 1, "memory_full_pct": 60}
         client = FakeClient([{"id":1,"name":"builder-agent","no_schedule":True,"last_contact":1000,"capacity":1}])
-        state = {"nodes":{"builder-a":{"managed_agent_ids":["1"], "cpu_guard_baseline":controller.cpu_guard_sample(self.metrics(80,10), 1000)}}}
+        state = {"nodes":{"builder-a":{"managed_agent_ids":["1"], "latched_breaches":["cpu_busy"], "cpu_guard_baseline":controller.cpu_guard_sample(self.metrics(80,10), 1000)}}}
         samples = [(1030, self.metrics(89,31)), (1060, self.metrics(114,36)), (1090, self.metrics(139,41))]
         with patch.object(controller, "fetch_text") as fetch, patch.object(controller.time, "time") as clock, patch.object(controller, "log_event"):
             for now, metrics in samples:
