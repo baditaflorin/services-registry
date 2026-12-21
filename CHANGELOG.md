@@ -1,3 +1,7 @@
+## 2026-12-21
+
+- verify-examples-publish: an open `bot/examples-*` PR older than 6 h is closed as superseded instead of blocking every later night. PR #1253 (CI green) had stayed open since 2026-11-25 because `ci wait` timed out in a long queue, so the committed `services.examples.json` and the hub's example chips were 26 days old. The CI wait is now 30 min (unit timeout 50 min).
+
 ## 2026-12-20
 
 - fleet-version-pin-sync: 4 registry version pin(s) set to the version the service runs, which is also its repository main: `funding-detector` 2.7.7, `keyword-density` 1.7.14, `legal-entity` 1.33.60, `social-graph` 2.7.0.
