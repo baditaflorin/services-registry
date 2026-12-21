@@ -10,7 +10,9 @@ check keeps its newest result on the builder; this publishes it, but only when s
     that a committed file older than HEARTBEAT_DAYS is refreshed anyway, so a reader can tell "nothing changed" from "the nightly stopped";
   - the run looks healthy: at least HEALTHY_SHARE of the services that were ok in the committed file are still ok or
     gated/no-data (a mass `unreachable` is a network or key problem on the builder, not 100 broken services);
-  - no earlier bot/examples-* pull request is still open.
+  - no earlier bot/examples-* pull request is still open and younger than STALE_PR_HOURS. An older one is closed as superseded (each
+    PR is only a snapshot of one night's result, so the newest night replaces it): on 2026-11-25 a PR whose CI passed while `ci wait`
+    had already timed out in a long queue stayed open for 26 days and, under the old rule, blocked every later publish.
 
 Then: fresh shallow clone, branch bot/examples-<UTC>, commit, push, PR, and `fleet-runner ci wait --merge squash` (it merges only
 when CI passed). A red CI leaves the PR open and exits 1. Prints what changed, never a key. stdlib + git + gh + fleet-runner.
@@ -25,6 +27,8 @@ import sys
 
 HEALTHY_SHARE = 0.8
 HEARTBEAT_DAYS = 6
+STALE_PR_HOURS = 6
+CI_WAIT = "30m"
 KEEP = ("ok", "gated", "no-data")
 
 
@@ -56,6 +60,22 @@ def age_days(doc, now=None):
     return ((now or datetime.datetime.now(datetime.timezone.utc)) - t).total_seconds() / 86400
 
 
+def stale_bot_prs(prs, now=None):
+    """-> (stale, fresh): the open bot/examples-* PRs older than STALE_PR_HOURS, and those younger. `prs` carry headRefName and createdAt."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    stale, fresh = [], []
+    for p in prs:
+        if not p.get("headRefName", "").startswith("bot/examples-"):
+            continue
+        try:
+            made = datetime.datetime.strptime(p["createdAt"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+            old = (now - made).total_seconds() > STALE_PR_HOURS * 3600
+        except (KeyError, ValueError):
+            old = True            # a PR whose age cannot be read must not block publishing forever
+        (stale if old else fresh).append(p)
+    return stale, fresh
+
+
 def tally(doc):
     t = {}
     for v in (doc.get("services") or {}).values():
@@ -78,10 +98,18 @@ def main(argv=None):
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args(argv)
     new = json.load(open(a.result))
-    prs = json.loads(run(["gh", "pr", "list", "-R", a.repo, "--state", "open", "--limit", "100", "--json", "number,headRefName"]).stdout)
-    if any(p["headRefName"].startswith("bot/examples-") for p in prs):
-        print("verify-examples-publish: an earlier bot/examples-* PR is still open: not opening another")
+    prs = json.loads(run(["gh", "pr", "list", "-R", a.repo, "--state", "open", "--limit", "100", "--json", "number,headRefName,createdAt"]).stdout)
+    stale, fresh = stale_bot_prs(prs)
+    if fresh:
+        print("verify-examples-publish: an earlier bot/examples-* PR (#%s) is still open and under %dh old: not opening another" % (fresh[0]["number"], STALE_PR_HOURS))
         return 0
+    for p in stale:
+        if a.dry:
+            print("verify-examples-publish: would close stale bot PR #%s (%s)" % (p["number"], p["createdAt"]))
+            continue
+        run(["gh", "pr", "close", str(p["number"]), "-R", a.repo, "--delete-branch", "--comment",
+             "Superseded: this PR stayed open past %d hours (its CI wait ended before CI did). The newest nightly result replaces it." % STALE_PR_HOURS], check=False)
+        print("verify-examples-publish: closed stale bot PR #%s" % p["number"])
     shutil.rmtree(a.workdir, ignore_errors=True)
     run(["git", "clone", "-q", "--depth", "1", "https://github.com/%s.git" % a.repo, a.workdir])
     target = os.path.join(a.workdir, "services.examples.json")
@@ -126,7 +154,7 @@ def main(argv=None):
                % (len(ch), "\n".join("- `%s` %s -> %s" % c for c in ch[:40]))]).stdout.strip().splitlines()[-1]
     print("verify-examples-publish: opened", url)
     number = url.rstrip("/").rsplit("/", 1)[-1]
-    r = run(["fleet-runner", "ci", "wait", "--repo", a.repo, "--pr", number, "--timeout", "9m", "--merge", "squash"], check=False)
+    r = run(["fleet-runner", "ci", "wait", "--repo", a.repo, "--pr", number, "--timeout", CI_WAIT, "--merge", "squash"], check=False)
     print("verify-examples-publish: ci wait exit %d" % r.returncode)
     return 0 if r.returncode == 0 else 1
 

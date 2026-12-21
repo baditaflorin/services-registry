@@ -8,8 +8,8 @@ Wants=network-online.target
 Type=oneshot
 Environment=HOME=/root
 StateDirectory=verify-examples
-# The check takes about 4 minutes; the revocation proof waits up to 150 s after it.
-TimeoutStartSec=30min
+# The check takes about 4 minutes; the revocation proof waits up to 150 s after it; publishing waits up to 30 min for CI (a busy queue).
+TimeoutStartSec=50min
 Nice=15
 IOSchedulingClass=idle
 ExecStart=/usr/local/bin/verify-examples-nightly
