@@ -195,6 +195,9 @@ class Pressure:
     backing_storage_available_bytes: int | None = None
     io_pressure_pct: float | None = None
     physical_memory_available_pct: float | None = None
+    # Signals not (yet) at their resume level, named like the breaches. Between a
+    # signal's stop and resume level it is listed here but not in `breaches`.
+    unrecovered: tuple[str, ...] = ()
 
 
 def physical_memory_pct(text: str, expected_nodename: str) -> float:
@@ -225,7 +228,32 @@ def physical_memory_pressure(pressure: Pressure, available: float, policy: dict[
         breaches = (*breaches, "physical_memory")
     return replace(pressure, breaches=breaches,
                    recovered=pressure.recovered and available >= policy["resume_pct"],
+                   unrecovered=pressure.unrecovered if available >= policy["resume_pct"]
+                   else (*pressure.unrecovered, "physical_memory"),
                    physical_memory_available_pct=available)
+
+
+def apply_hysteresis_latch(
+    node_state: dict[str, Any],
+    pressure: Pressure,
+    stop_samples: int,
+) -> Pressure:
+    """Require a resume level only from the signals that actually closed the host.
+
+    A signal is latched when its breach leads to a drain (stop_samples in a row, or at once for
+    physical memory and critical storage) and unlatched once it reaches its resume level. A signal
+    that never drained the host only has to stay below its stop level. Without this, any signal
+    resting between stop and resume (disk at 14 % with stop 10 / resume 15) kept every closed slot
+    closed forever, although it could never have closed one."""
+    latched = set(node_state.get("latched_breaches", [])) & set(pressure.unrecovered)
+    sustained = bool(pressure.breaches) and int(node_state.get("overload_samples", 0)) + 1 >= stop_samples
+    for name in pressure.breaches:
+        if sustained or name == "physical_memory" or (name == "backing_storage" and pressure.critical_storage_breach):
+            latched.add(name)
+    node_state["latched_breaches"] = sorted(latched)
+    # An unmeasured CPU share (first scrape) still counts as not recovered.
+    recovered = not pressure.breaches and not latched and "cpu_unknown" not in pressure.unrecovered
+    return replace(pressure, recovered=recovered)
 
 
 def parse_labels(raw: str) -> dict[str, str]:
@@ -504,13 +532,21 @@ def evaluate_pressure(
             and minimum_bytes_recovered
         )
 
-    recovered = (
-        cpu_recovered
-        and current.memory_available_pct >= thresholds["memory_resume_pct"]
-        and current.disk_available_pct >= thresholds["disk_resume_pct"]
-        and (io_resume is None or io_pct is None or io_pct <= io_resume)
-        and backing_recovered
-    )
+    unrecovered = []
+    if not cpu_recovered:
+        if load_stop is not None:
+            unrecovered.append("cpu_load")
+        else:
+            unrecovered.append("cpu_unknown" if cpu_pct is None else "cpu")
+    if current.memory_available_pct < thresholds["memory_resume_pct"]:
+        unrecovered.append("memory")
+    if current.disk_available_pct < thresholds["disk_resume_pct"]:
+        unrecovered.append("disk")
+    if io_resume is not None and io_pct is not None and io_pct > io_resume:
+        unrecovered.append("io")
+    if not backing_recovered:
+        unrecovered.append("backing_storage")
+    recovered = not unrecovered
     return Pressure(
         cpu_pct,
         current.memory_available_pct,
@@ -521,6 +557,7 @@ def evaluate_pressure(
         backing_available_pct,
         backing_available_bytes,
         io_pct,
+        unrecovered=tuple(unrecovered),
     )
 
 
@@ -734,6 +771,46 @@ def graded_step(
         node_state["graded_open_samples"] = 0
         return "open", open_candidate, facts
     return None, None, facts
+
+
+UNDER_TARGET_ALERT_SECONDS = 900
+
+
+def report_under_target(
+    config: dict[str, Any],
+    name: str,
+    node_state: dict[str, Any],
+    pressure: Pressure,
+    facts: dict[str, Any],
+    now: float,
+    reopenable_slots: int,
+) -> None:
+    """Log `node_under_target` when slots this controller closed stay closed although the host's
+    headroom asks for them, once per alert period. Slots held by an operator, the failure breaker
+    or a stale agent are not reopenable and do not count."""
+    target = min(facts["desired_slots"], facts["open_slots"] + reopenable_slots)
+    if target <= facts["open_slots"]:
+        node_state.pop("under_target_since", None)
+        node_state.pop("under_target_alerted_at", None)
+        return
+    period = int(config.get("under_target_alert_seconds", UNDER_TARGET_ALERT_SECONDS))
+    since = node_state.setdefault("under_target_since", int(now))
+    if now - since < period or now - node_state.get("under_target_alerted_at", 0) < period:
+        return
+    node_state["under_target_alerted_at"] = int(now)
+    log_event(
+        event="node_under_target",
+        level="warning",
+        node=name,
+        under_target_seconds=int(now - since),
+        reopenable_slots=reopenable_slots,
+        breaches=list(pressure.breaches),
+        latched_breaches=node_state.get("latched_breaches", []),
+        below_resume=list(pressure.unrecovered),
+        recovery_samples=node_state.get("recovery_samples", 0),
+        full_drain_pending_recovery=bool(node_state.get("full_drain_pending_recovery")),
+        **facts,
+    )
 
 
 class HTTPClient:
@@ -1655,7 +1732,9 @@ def run_cycle_v2(
                 if cpu_busy >= cpu_guard["stop_pct"]:
                     breaches = (*breaches, "cpu_busy")
                 pressure = replace(pressure, cpu_pct=cpu_busy, breaches=breaches,
-                                   recovered=pressure.recovered and cpu_busy <= cpu_guard["resume_pct"])
+                                   recovered=pressure.recovered and cpu_busy <= cpu_guard["resume_pct"],
+                                   unrecovered=pressure.unrecovered if cpu_busy <= cpu_guard["resume_pct"]
+                                   else (*pressure.unrecovered, "cpu_busy"))
             if physical_config is not None:
                 if "prometheus" in physical_config:
                     physical_pct = prometheus_physical_pct(physical_config["prometheus"], physical_config["expected_nodename"])
@@ -1692,6 +1771,7 @@ def run_cycle_v2(
 
         snapshot_to_state(node_state, current)
         node_state["managed_no_schedule"] = bool(managed_ids)
+        pressure = apply_hysteresis_latch(node_state, pressure, int(config["stop_samples"]))
         action = update_hysteresis(
             node_state,
             pressure,
@@ -1738,6 +1818,7 @@ def run_cycle_v2(
             backing_storage_available_pct=pressure.backing_storage_available_pct,
             backing_storage_available_bytes=pressure.backing_storage_available_bytes,
             breaches=list(pressure.breaches),
+            latched_breaches=node_state["latched_breaches"],
             overload_samples=node_state["overload_samples"],
             recovery_samples=node_state["recovery_samples"],
             proposed_action=action,
@@ -1878,20 +1959,14 @@ def run_cycle_v2(
         }
         managed_ids = {str(agent_id) for agent_id in node_state.get("managed_agent_ids", [])}
         headroom = graded_headroom(current, pressure, thresholds_for_node(thresholds, entry), graded)
-        physical_pending = (
-            entry.get("physical_memory") is not None
-            and (
-                pressure.physical_memory_available_pct < entry["physical_memory"]["resume_pct"]
-                or (managed_ids and node_state["recovery_samples"] < int(config["resume_samples"]))
-            )
-        )
-        cpu_pending = (
-            entry.get("cpu_busy") is not None
-            and (pressure.cpu_pct > entry["cpu_busy"]["resume_pct"]
-                 or (managed_ids and node_state["recovery_samples"] < int(config["resume_samples"])))
+        # A guarded host reopens only after a full window without a breach or a latched signal.
+        guard_pending = (
+            (entry.get("physical_memory") is not None or entry.get("cpu_busy") is not None)
+            and bool(managed_ids)
+            and node_state["recovery_samples"] < int(config["resume_samples"])
         )
         step, agent, facts = graded_step(
-            node_state, ordered, fresh_ids, managed_ids, headroom, graded, bool(pressure.breaches) or physical_pending or cpu_pending
+            node_state, ordered, fresh_ids, managed_ids, headroom, graded, bool(pressure.breaches) or guard_pending
         )
         if step == "open" and node_state.get("full_drain_pending_recovery"):
             # Keep the graded interval satisfied while the full-node recovery
@@ -1900,6 +1975,11 @@ def run_cycle_v2(
             node_state["graded_open_samples"] = int(graded.get("open_samples", 6))
             step, agent = None, None
         log_event(event="node_graded", node=name, proposed_action=step, **facts)
+        report_under_target(
+            config, name, node_state, pressure, facts, now,
+            sum(agent_slots(a) for a in ordered
+                if str(a.get("id")) in fresh_ids & managed_ids and bool(a.get("no_schedule"))),
+        )
         if step is None or agent is None:
             continue
         if step == "open" and not cpu_guard_fresh(entry, node_state):
@@ -2144,6 +2224,9 @@ def validate_config(config: dict[str, Any]) -> None:
     for entry in config["nodes"] if version == 2 else config["agents"]:
         validate_io_thresholds(entry, f"{entry.get('name')!r}")
     validate_failure_breaker(config)
+    period = config.get("under_target_alert_seconds", UNDER_TARGET_ALERT_SECONDS)
+    if isinstance(period, bool) or not isinstance(period, int) or period <= 0:
+        raise ValueError("under_target_alert_seconds must be a positive integer")
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
