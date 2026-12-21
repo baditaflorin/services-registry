@@ -543,6 +543,23 @@
         "scc",
         "ct-names"
       ]
+    },
+    "apps-prod-01": {
+      "cluster": "apps",
+      "capacity_label": "apps-prod-01",
+      "state": "maintenance",
+      "roles": [
+        "fleet-compose-runtime"
+      ],
+      "allowed_runtimes": [
+        "compose"
+      ],
+      "allowed_placement": [
+        "pinned"
+      ],
+      "allowed_service_ids": [
+        "pixel-wall"
+      ]
     }
   }
 }
