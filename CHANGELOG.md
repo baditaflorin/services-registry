@@ -1,3 +1,7 @@
+## 2026-12-22
+
+- examples: services.examples.json refreshed by the nightly check (error 22, gated 48, no-data 30, ok 288, rejected 1, unprobed 2); 42 state change(s): `address-extractor` rejected->error, `analyze-headers` rejected->error, `api-extractor` error->ok, `api-first` error->ok, `biz-classifier` rejected->ok, `brand-logo-extractor` error->no-data, `cas` error->ok, `cdn-detector` error->ok, ....
+
 ## 2026-12-21
 
 - `bin/woodpecker_load_controller.py`: closed slots reopen again. Reopening required every signal at its resume level, also signals that never closed anything (on 0pipe3, disk between stop 10 % and resume 15 % or physical memory in its band), so graded closes were a one-way ratchet. A resume level now applies only to the signal that drained the host (`latched_breaches`), and a new `node_under_target` warning is logged when controller-closed slots stay closed for 15 minutes despite headroom.
