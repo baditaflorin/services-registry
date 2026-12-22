@@ -8568,6 +8568,26 @@
     "version": "0.3.7",
     "coolify_app_uuid": "fe5lz8cfftoe56qbb3nm38ay"
   },
+  "poudique": {
+    "name": "Tipografia PoudiQue",
+    "description": "Website of the PoudiQue print shop in Arad: product catalog, quote requests with file upload, own admin accounts.",
+    "category": "app",
+    "auth": {
+      "type": "none"
+    },
+    "cors": false,
+    "host_port": 18343,
+    "container_port": 8080,
+    "version": "0.1.0",
+    "example_path": "/",
+    "placement": "pinned",
+    "compose_self_managed": true,
+    "mem_limit": "768m",
+    "cpus": 1.5,
+    "pids_limit": 200,
+    "depends_on": [],
+    "proxy_egress": false
+  },
   "press-mentions": {
     "params": [
       {"name": "target", "required": true, "type": "string", "description": "Domain or URL to scan for press/media mentions (homepage + press/news/media pages)", "example": "example.com"}

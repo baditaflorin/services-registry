@@ -22933,6 +22933,34 @@
     "network_exposure": "gateway-authenticated"
   },
   {
+    "id": "poudique",
+    "name": "Tipografia PoudiQue",
+    "description": "Website of the PoudiQue print shop in Arad: product catalog, quote requests with file upload, own admin accounts.",
+    "category": "app",
+    "mesh": "0exec",
+    "kind": "container",
+    "language": "go",
+    "runtime": "compose",
+    "tags": [],
+    "url": "https://poudique.0exec.com",
+    "health_url": "https://poudique.0exec.com/health",
+    "repo_url": "https://github.com/baditaflorin/poudique",
+    "example_path": "/",
+    "auth": {
+      "type": "none"
+    },
+    "auth_help": "no auth",
+    "cert_domain": "wildcard.0exec.com",
+    "placement": "pinned",
+    "host_port": 18343,
+    "container_port": 8080,
+    "depends_on": [],
+    "proxy_egress": false,
+    "cors": false,
+    "version": "0.1.0",
+    "network_exposure": "gateway-public"
+  },
+  {
     "id": "proto-pollution",
     "name": "Proto Pollution",
     "description": "Static scan for prototype-pollution sink patterns (Object.assign, lodash.merge, deepmerge) in recovered JS bundles.",
