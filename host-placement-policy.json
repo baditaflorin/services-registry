@@ -448,7 +448,7 @@
     "0pipe3-runtime": {
       "cluster": "0pipe3",
       "capacity_label": "0pipe3-runtime",
-      "state": "maintenance",
+      "state": "restricted",
       "roles": [
         "fleet-compose-runtime"
       ],
@@ -457,6 +457,10 @@
       ],
       "allowed_placement": [
         "replicable"
+      ],
+      "allowed_service_ids": [
+        "js-proxy",
+        "js-proxy-network"
       ]
     },
     "infer-pg-primary": {
