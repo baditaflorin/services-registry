@@ -1,5 +1,6 @@
 ## 2026-12-22
 
+- examples: services.examples.json refreshed by the nightly check (error 7, gated 48, no-data 30, ok 304, unprobed 2); 22 state change(s): `a11y-quick` error->ok, `accessibility-score` error->ok, `ad-density` error->ok, `address-extractor` error->ok, `analyze-headers` error->ok, `cognitive-load` error->ok, `comment-extractor` error->ok, `cors-scanner` error->ok, ....
 - examples: services.examples.json refreshed by the nightly check (error 22, gated 48, no-data 30, ok 288, rejected 1, unprobed 2); 42 state change(s): `address-extractor` rejected->error, `analyze-headers` rejected->error, `api-extractor` error->ok, `api-first` error->ok, `biz-classifier` rejected->ok, `brand-logo-extractor` error->no-data, `cas` error->ok, `cdn-detector` error->ok, ....
 
 ## 2026-12-21
