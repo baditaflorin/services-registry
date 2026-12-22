@@ -1,5 +1,6 @@
 ## 2026-12-22
 
+- fleet-version-pin-sync: 5 registry version pin(s) set to the version the service runs, which is also its repository main: `domain-ai-bot-policy-scanner` 0.5.8, `host-header` 2.2.9, `hub-scrapetheworld-org` 0.29.18, `infrastructure-fetch-cache` 0.3.87, `security-txt` 2.5.5.
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `hub-scrapetheworld-org` 0.29.17.
 - examples: services.examples.json refreshed by the nightly check (error 7, gated 48, no-data 30, ok 304, unprobed 2); 22 state change(s): `a11y-quick` error->ok, `accessibility-score` error->ok, `ad-density` error->ok, `address-extractor` error->ok, `analyze-headers` error->ok, `cognitive-load` error->ok, `comment-extractor` error->ok, `cors-scanner` error->ok, ....
 - examples: services.examples.json refreshed by the nightly check (error 22, gated 48, no-data 30, ok 288, rejected 1, unprobed 2); 42 state change(s): `address-extractor` rejected->error, `analyze-headers` rejected->error, `api-extractor` error->ok, `api-first` error->ok, `biz-classifier` rejected->ok, `brand-logo-extractor` error->no-data, `cas` error->ok, `cdn-detector` error->ok, ....
