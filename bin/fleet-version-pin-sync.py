@@ -292,6 +292,28 @@ def generate_only(workdir, ids, retries=GENERATE_RETRIES, wait_s=GENERATE_RETRY_
             time.sleep(wait_s)
 
 
+class CIInterrupted(RuntimeError):
+    """CI ended without a verdict: Woodpecker reports a killed or cancelled pipeline as `error`. `runs` are the pipeline numbers."""
+
+    def __init__(self, message, runs):
+        super().__init__(message)
+        self.runs = runs
+
+
+def rerun_ci_once(head, runs, state_dir):
+    """Restart the killed pipelines of this head, once. False when that was already done, or a restart was refused."""
+    mark = Path(state_dir) / "ci-rerun-head"
+    if not runs or (mark.exists() and mark.read_text().strip() == head):
+        return False
+    for number in runs:
+        done = run(["fleet-runner", "ci", "rerun", "--repo", GH_REPO, "--run", number, "--yes"], check=False)
+        if done.returncode != 0:
+            print(f"could not restart pipeline {number}: {(done.stderr or done.stdout)[-200:]}", file=sys.stderr)
+            return False
+    mark.write_text(head + "\n")
+    return True
+
+
 def wait_and_merge(workdir, number, head, timeout_s):
     deadline = time.time() + timeout_s
     while time.time() < deadline:
@@ -304,8 +326,12 @@ def wait_and_merge(workdir, number, head, timeout_s):
             time.sleep(120)
             continue
         states = {s["context"]: s["state"] for s in st.get("statuses", [])}
-        if any(states.get(c) in ("failure", "error") for c in CI_CONTEXTS):
+        if any(states.get(c) == "failure" for c in CI_CONTEXTS):
             raise RuntimeError(f"CI failed on #{number}: {states}")
+        if any(states.get(c) == "error" for c in CI_CONTEXTS):
+            urls = [s.get("target_url") or "" for s in st["statuses"] if s["context"] in CI_CONTEXTS and s["state"] == "error"]
+            runs = [m.group(1) for m in (re.search(r"/pipeline/(\d+)", u) for u in urls) if m]
+            raise CIInterrupted(f"CI failed on #{number}: {states}", runs)
         if all(states.get(c) == "success" for c in CI_CONTEXTS):
             run(["gh", "pr", "merge", str(number), "-R", GH_REPO, "--squash", "--match-head-commit", head,
                  "--delete-branch"], cwd=workdir)
@@ -334,11 +360,16 @@ def write_prom(path, counts, applied, ok):
 
 def resume_open_pr(workdir, pr, counts, a):
     """A pull request of this job is still open: a run died before it merged (CI still running, the GitHub budget gone). Do not open another on top of it: wait for CI on
-    that exact head and merge it (the same gate as a fresh one), and let the next run compute what is left. Exit 3 when it cannot be merged (CI failed, no verdict in time)."""
+    that exact head and merge it (the same gate as a fresh one), and let the next run compute what is left. A killed pipeline is restarted once per head.
+    Exit 3 when it cannot be merged (CI failed, killed again, no verdict in time)."""
     print(f"a version-pin-sync pull request is still open (#{pr['number']}): resuming it, not opening another", file=sys.stderr)
     try:
         wait_and_merge(workdir, pr["number"], pr["headRefOid"], a.ci_timeout)
     except RuntimeError as exc:
+        if isinstance(exc, CIInterrupted) and rerun_ci_once(pr["headRefOid"], exc.runs, a.state_dir):
+            print(f"#{pr['number']}: {exc}; restarted the killed pipeline(s), the next run merges it", file=sys.stderr)
+            write_prom(a.prom, counts, 0, True)
+            return 0
         write_prom(a.prom, counts, 0, False)
         print(f"#{pr['number']} stays open: {exc}", file=sys.stderr)
         return 3

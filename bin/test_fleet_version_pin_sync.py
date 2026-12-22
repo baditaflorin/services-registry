@@ -229,6 +229,31 @@ class TestWaitAndMergeAndResume(unittest.TestCase):
         with mock.patch.object(vps, "wait_and_merge", side_effect=RuntimeError("CI failed on #9")):
             self.assertEqual(vps.resume_open_pr("/w", pr, {}, args), 3)
 
+    def test_a_killed_pipeline_is_restarted_once_per_head_and_a_failed_one_never(self):
+        status = lambda state, url: json.dumps({"statuses": [{"context": vps.CI_CONTEXTS[0], "state": state, "target_url": url},
+                                                             {"context": vps.CI_CONTEXTS[1], "state": "pending", "target_url": url}]})
+        pr = {"number": 9, "headRefName": "bot/version-pin-sync-x", "headRefOid": "deadbeef"}
+        reruns = []
+
+        def resume(answer, state_dir):
+            def fake(cmd, cwd=None, check=True, **kw):
+                if cmd[:2] == ["gh", "api"]:
+                    return mock.Mock(stdout=answer, returncode=0)
+                self.assertEqual(cmd[:3], ["fleet-runner", "ci", "rerun"])
+                reruns.append(cmd[cmd.index("--run") + 1])
+                return mock.Mock(stdout="", stderr="", returncode=0)
+            with mock.patch.object(vps, "run", fake):
+                return vps.resume_open_pr("/w", pr, {}, mock.Mock(ci_timeout=60, prom="", state_dir=state_dir))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(resume(status("failure", "https://ci.example/repos/1/pipeline/7/1"), tmp), 3)
+            self.assertEqual(reruns, [])
+            killed = status("error", "https://ci.example/repos/1/pipeline/4832/1")
+            self.assertEqual(resume(killed, tmp), 0)
+            self.assertEqual(reruns, ["4832"])
+            self.assertEqual(resume(killed, tmp), 3)
+            self.assertEqual(reruns, ["4832"])
+
 
 class TestFreshCheckout(unittest.TestCase):
     """2026-10-20 18:21Z the job stopped at its own guard with edited overrides.json/services.json left in its work dir; from then on `checkout -B main origin/main`

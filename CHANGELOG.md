@@ -1,6 +1,7 @@
 ## 2026-12-23
 
 - `poudique` 0.1.0 registered: public website of a print shop in Arad (`auth: none`, `cors: false`, own admin accounts, pinned because it keeps SQLite and customer files on a volume), host port 18343 from `allocate-port`.
+- fleet-version-pin-sync: a pipeline that was killed (status `error`) is restarted once per head instead of leaving the pull request, and the unit, stuck. #1334 was stuck this way; a failed test run is still never restarted.
 
 ## 2026-12-22
 
