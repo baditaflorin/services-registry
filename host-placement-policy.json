@@ -445,6 +445,17 @@
       "allowed_runtimes": [],
       "allowed_placement": []
     },
+    "0conv-build": {
+      "cluster": "build",
+      "capacity_label": "conv-build",
+      "state": "build-only",
+      "roles": [
+        "image-builder",
+        "ci-agent"
+      ],
+      "allowed_runtimes": [],
+      "allowed_placement": []
+    },
     "0pipe3-runtime": {
       "cluster": "0pipe3",
       "capacity_label": "0pipe3-runtime",
