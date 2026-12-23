@@ -1,5 +1,6 @@
 ## 2026-12-23
 
+- fleet-version-pin-sync: 6 registry version pin(s) set to the version the service runs, which is also its repository main: `hub-scrapetheworld-org` 0.29.28, `infrastructure-fetch-cache` 0.3.88, `license-extractor` 0.1.20, `policy-clause-extractor` 0.1.31, `poudique` 0.2.1, `site-capsule` 0.12.0.
 - host placement: `proxy` (the shared egress gateway, go-proxy) added to the `infer-runtime` allowlist, so infer can run its own replica; it cannot reach the 0docker one.
 - fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `hub-scrapetheworld-org` 0.29.26, `proxy` 0.2.17.
 - fleet-version-pin-sync: 5 registry version pin(s) set to the version the service runs, which is also its repository main: `company-name-extractor` 0.1.83, `founding-year` 3.6.27, `js-proxy` 0.12.10, `js-proxy-network` 0.9.12, `legal-entity` 1.33.61.
