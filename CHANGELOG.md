@@ -1,5 +1,6 @@
 ## 2026-12-23
 
+- fleet-version-pin-sync: 5 registry version pin(s) set to the version the service runs, which is also its repository main: `company-name-extractor` 0.1.83, `founding-year` 3.6.27, `js-proxy` 0.12.10, `js-proxy-network` 0.9.12, `legal-entity` 1.33.61.
 - `poudique` 0.1.0 registered: public website of a print shop in Arad (`auth: none`, `cors: false`, own admin accounts, pinned because it keeps SQLite and customer files on a volume), host port 18343 from `allocate-port`.
 - fleet-version-pin-sync: a pipeline that was killed (status `error`) is restarted once per head instead of leaving the pull request, and the unit, stuck. #1334 was stuck this way; a failed test run is still never restarted.
 
