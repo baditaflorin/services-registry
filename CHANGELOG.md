@@ -1,3 +1,7 @@
+## 2026-12-24
+
+- examples: the nightly check verifies `random-proxy` and its four backends a second time with a key scoped to them. The full run's key lists about 390 hostnames, the gateway forwards the list, and the Python backend refuses a header line over 8190 bytes, so `random-proxy` read as `rejected` while it worked.
+
 ## 2026-12-23
 
 - fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `hub-scrapetheworld-org` 0.29.30, `poudique` 0.3.0.
