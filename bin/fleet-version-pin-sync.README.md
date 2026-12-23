@@ -29,7 +29,8 @@ Fresh checkout of main in `/var/lib/fleet-version-pin-sync/repo` → audit → w
 `overrides.json` (in place, every other byte kept) → `generate.py --only <ids>` → assert services.json changed
 only `version` in exactly those rows → version-regression check + unit tests → branch `bot/version-pin-sync-<ts>`,
 pull request, wait for Woodpecker on that head, squash-merge pinned to it. A red CI leaves the pull request open and
-fails the unit; no new pull request is opened while one is open.
+fails the unit; no new pull request is opened while one is open. A killed or cancelled pipeline (status `error`) is restarted
+once per head with `fleet-runner ci rerun`; the next run merges it.
 
 `generate.py` builds the catalogue from a GitHub topic search and `--only` stops when the build lacks a requested row
 (`expected exactly one generated entry for '<id>'; found 0`) before it writes anything. After a push burst the search can miss a
