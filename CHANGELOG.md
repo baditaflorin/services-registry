@@ -1,3 +1,7 @@
+## 2026-12-23
+
+- `poudique` 0.1.0 registered: public website of a print shop in Arad (`auth: none`, `cors: false`, own admin accounts, pinned because it keeps SQLite and customer files on a volume), host port 18343 from `allocate-port`.
+
 ## 2026-12-22
 
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `hub-scrapetheworld-org` 0.29.17.
