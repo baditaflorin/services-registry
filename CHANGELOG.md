@@ -1,5 +1,6 @@
 ## 2026-12-24
 
+- examples: services.examples.json refreshed by the nightly check (error 4, gated 49, no-data 15, ok 322, unprobed 2); 21 state change(s): `captcha-detector` error->ok, `company-size` no-data->ok, `domain-ai-bot-policy-scanner` no-data->ok, `domain-cms-version` no-data->ok, `domain-ecommerce-platform` no-data->ok, `domain-experimentation-stack` error->ok, `domain-integration-marketplace` no-data->gated, `domain-open-source-presence` no-data->ok, ....
 - examples: the nightly check verifies `random-proxy` and its four backends a second time with a key scoped to them. The full run's key lists about 390 hostnames, the gateway forwards the list, and the Python backend refuses a header line over 8190 bytes, so `random-proxy` read as `rejected` while it worked.
 
 ## 2026-12-23

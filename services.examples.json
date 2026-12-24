@@ -1,12 +1,12 @@
 {
-  "checked_at": "2026-12-22T02:43:00Z",
+  "checked_at": "2026-12-24T02:52:14Z",
   "services": {
     "a11y-quick": {
       "path": "/?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 4339,
+      "ms": 3844,
       "error": ""
     },
     "accessibility-audit": {
@@ -14,7 +14,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 35,
+      "ms": 24,
       "error": ""
     },
     "accessibility-score": {
@@ -22,7 +22,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 908,
+      "ms": 713,
       "error": ""
     },
     "ad-density": {
@@ -30,7 +30,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1539,
+      "ms": 957,
       "error": ""
     },
     "address-extractor": {
@@ -38,7 +38,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 753,
+      "ms": 256,
       "error": ""
     },
     "admin-finder": {
@@ -46,7 +46,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 265,
+      "ms": 4760,
       "error": ""
     },
     "agent-approval": {
@@ -54,7 +54,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 35,
+      "ms": 15,
       "error": "",
       "detail": "Forbidden"
     },
@@ -63,7 +63,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 23,
+      "ms": 22,
       "error": "",
       "detail": "Forbidden"
     },
@@ -72,7 +72,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 22,
+      "ms": 27,
       "error": "",
       "detail": "Forbidden"
     },
@@ -81,7 +81,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 34,
+      "ms": 21,
       "error": ""
     },
     "analyze-headers": {
@@ -89,7 +89,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1124,
+      "ms": 1042,
       "error": ""
     },
     "api-extractor": {
@@ -97,16 +97,15 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 4482,
-      "error": "",
-      "retried": true
+      "ms": 638,
+      "error": ""
     },
     "api-first": {
       "path": "/?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 6639,
+      "ms": 3272,
       "error": ""
     },
     "apikey-scanner": {
@@ -114,7 +113,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 19,
+      "ms": 170,
       "error": ""
     },
     "apikey-service": {
@@ -122,7 +121,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10,
+      "ms": 6,
       "error": ""
     },
     "asn-lookup": {
@@ -130,7 +129,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10,
+      "ms": 11,
       "error": ""
     },
     "biz-classifier": {
@@ -138,7 +137,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5047,
+      "ms": 639,
       "error": ""
     },
     "blocklist-checker": {
@@ -146,7 +145,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 30,
+      "ms": 72,
       "error": ""
     },
     "brand-color-palette": {
@@ -154,7 +153,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 90,
+      "ms": 382,
       "error": ""
     },
     "brand-logo-extractor": {
@@ -162,16 +161,16 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 3888,
+      "ms": 95,
       "error": "",
-      "detail": "{\"cache_hit\":false,\"source\":\"\",\"input\":\"url\",\"logo_url\":\"\",\"width\":0,\"height\":0,\"format\":\"\",\"candidates\":[],\"version\":\"0"
+      "detail": "{\"cache_hit\":true,\"source\":\"\",\"input\":\"url\",\"logo_url\":\"\",\"width\":0,\"height\":0,\"format\":\"\",\"candidates\":[],\"version\":\"0."
     },
     "broken-links": {
       "path": "/go_broken_links?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 13,
+      "ms": 34,
       "error": ""
     },
     "bucket-finder": {
@@ -179,7 +178,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 7,
+      "ms": 19,
       "error": ""
     },
     "c-proxy": {
@@ -187,7 +186,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 44,
+      "ms": 30,
       "error": ""
     },
     "caa-checker": {
@@ -195,25 +194,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 52,
+      "ms": 64,
       "error": ""
     },
     "captcha-detector": {
       "path": "/go_captcha_detector?target=example.com",
-      "http": 502,
-      "state": "error",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 3009,
-      "error": "",
-      "detail": "upstream_fetch_failed",
-      "retried": true
+      "ms": 483,
+      "error": ""
     },
     "capture-store": {
       "path": "/health",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10,
+      "ms": 3,
       "error": ""
     },
     "cas": {
@@ -221,7 +218,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 662,
+      "ms": 28,
       "error": ""
     },
     "catalog-service": {
@@ -237,16 +234,15 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1575,
-      "error": "",
-      "retried": true
+      "ms": 1597,
+      "error": ""
     },
     "citation-reference-extractor": {
       "path": "/?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 19,
+      "ms": 27,
       "error": ""
     },
     "clickjacking-tester": {
@@ -254,7 +250,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 16,
+      "ms": 34,
       "error": ""
     },
     "cognitive-load": {
@@ -262,7 +258,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1077,
+      "ms": 219,
       "error": ""
     },
     "color-contrast-checker": {
@@ -270,7 +266,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 57,
+      "ms": 36,
       "error": ""
     },
     "comment-extractor": {
@@ -278,33 +274,31 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1110,
-      "error": "",
-      "retried": true
+      "ms": 1715,
+      "error": ""
     },
     "company-name-extractor": {
       "path": "/?target=stripe.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 154,
+      "ms": 273,
       "error": ""
     },
     "company-size": {
       "path": "/?target=example.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 1865,
-      "error": "",
-      "detail": "unreachable: all_probes_failed"
+      "ms": 2201,
+      "error": ""
     },
     "composite-runner": {
       "path": "/?recipe=firmographic&target=stripe.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 8368,
+      "ms": 6373,
       "error": ""
     },
     "compression-tester": {
@@ -312,7 +306,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 186,
+      "ms": 233,
       "error": ""
     },
     "consent-simulator": {
@@ -320,7 +314,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 4900,
+      "ms": 7171,
       "error": ""
     },
     "contact-route-detector": {
@@ -328,7 +322,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3326,
+      "ms": 819,
       "error": ""
     },
     "content-fingerprint": {
@@ -336,7 +330,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 146,
+      "ms": 151,
       "error": ""
     },
     "cookie-checker": {
@@ -344,7 +338,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1225,
+      "ms": 1859,
       "error": ""
     },
     "cors-scanner": {
@@ -352,7 +346,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1482,
+      "ms": 2752,
       "error": ""
     },
     "cors-tester": {
@@ -360,7 +354,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2607,
+      "ms": 2530,
       "error": ""
     },
     "country-iso-matcher": {
@@ -368,7 +362,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10,
+      "ms": 17,
       "error": ""
     },
     "crawl-web-application": {
@@ -376,7 +370,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 55,
+      "ms": 784,
       "error": ""
     },
     "crlf-tester": {
@@ -384,7 +378,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 247,
+      "ms": 964,
       "error": ""
     },
     "crux-field-vitals": {
@@ -392,7 +386,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 27,
+      "ms": 111,
       "error": ""
     },
     "crypto-finder": {
@@ -400,7 +394,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 521,
+      "ms": 859,
       "error": ""
     },
     "css-framework-detector": {
@@ -408,7 +402,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 29,
+      "ms": 56,
       "error": ""
     },
     "ct-names": {
@@ -416,7 +410,7 @@
       "http": 200,
       "state": "ok",
       "via": "edge",
-      "ms": 68,
+      "ms": 51,
       "error": ""
     },
     "currency-detector": {
@@ -424,7 +418,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 23,
+      "ms": 737,
       "error": ""
     },
     "customer-logos": {
@@ -432,7 +426,7 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 1211,
+      "ms": 647,
       "error": "",
       "detail": "success"
     },
@@ -441,7 +435,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 21,
+      "ms": 9,
       "error": ""
     },
     "data-format-converter": {
@@ -449,7 +443,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 41,
+      "ms": 25,
       "error": ""
     },
     "data-inventory": {
@@ -457,7 +451,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 904,
+      "ms": 984,
       "error": ""
     },
     "db-geo-geocode": {
@@ -465,7 +459,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 166,
+      "ms": 111,
       "error": ""
     },
     "debug-detector": {
@@ -473,7 +467,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 17,
+      "ms": 82,
       "error": ""
     },
     "dependency-counter": {
@@ -481,7 +475,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 69,
+      "ms": 113,
       "error": ""
     },
     "dir-listing": {
@@ -489,7 +483,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 20,
+      "ms": 114,
       "error": ""
     },
     "dns-record": {
@@ -497,7 +491,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 80,
+      "ms": 221,
       "error": ""
     },
     "dom-complexity-metrics": {
@@ -505,7 +499,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 21,
+      "ms": 98,
       "error": ""
     },
     "domain-abuse-contact-rollup": {
@@ -513,7 +507,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 156,
+      "ms": 1326,
       "error": ""
     },
     "domain-ad-network": {
@@ -521,24 +515,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1386,
+      "ms": 1685,
       "error": ""
     },
     "domain-ai-bot-policy-scanner": {
       "path": "/?domain=example.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 159,
-      "error": "",
-      "detail": "unreachable"
+      "ms": 670,
+      "error": ""
     },
     "domain-ai-catalog-discovery": {
       "path": "/?target=example.com&probe=false",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 28,
+      "ms": 34,
       "error": ""
     },
     "domain-amp-detector": {
@@ -546,7 +539,7 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 73,
+      "ms": 169,
       "error": "",
       "detail": "{\"domain\":\"www.bbc.com\",\"result\":\"no_data\",\"reason\":\"target_http_404\",\"upstream_status\":404,\"fetched_url\":\"https://www.b"
     },
@@ -555,7 +548,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 12783,
+      "ms": 12032,
       "error": ""
     },
     "domain-anycast-footprint": {
@@ -563,7 +556,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 519,
+      "ms": 563,
       "error": ""
     },
     "domain-app-render-mode": {
@@ -571,17 +564,17 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 78,
+      "ms": 1391,
       "error": ""
     },
     "domain-backlink-profile": {
       "path": "/?domain=google.com",
-      "http": 502,
+      "http": 504,
       "state": "error",
       "via": "lan",
-      "ms": 609,
+      "ms": 11893,
       "error": "",
-      "detail": "error",
+      "detail": "timeout",
       "retried": true
     },
     "domain-bimi-checker": {
@@ -589,7 +582,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 418,
+      "ms": 1635,
       "error": ""
     },
     "domain-breadcrumb-schema": {
@@ -597,7 +590,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 101,
+      "ms": 156,
       "error": ""
     },
     "domain-cache-policy": {
@@ -605,33 +598,32 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 52,
+      "ms": 1160,
       "error": ""
     },
     "domain-cms-version": {
       "path": "/?domain=wordpress.org",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 20,
-      "error": "",
-      "detail": "{\"cms\":[],\"degraded\":[\"homepage_fetch_failed\"],\"domain\":\"wordpress.org\",\"fetched_url\":\"https://wordpress.org/\",\"reason\":"
+      "ms": 1123,
+      "error": ""
     },
     "domain-compliance-claim-scanner": {
       "path": "/?domain=stripe.com",
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 1436,
+      "ms": 4077,
       "error": "",
-      "detail": "unreachable"
+      "detail": "no_data"
     },
     "domain-ct-log-watcher": {
       "path": "/?domain=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2651,
+      "ms": 8228,
       "error": ""
     },
     "domain-dane-tlsa": {
@@ -639,7 +631,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5053,
+      "ms": 5042,
       "error": ""
     },
     "domain-deployment-fingerprint": {
@@ -647,7 +639,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 192,
+      "ms": 1509,
       "error": ""
     },
     "domain-details": {
@@ -655,7 +647,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 28,
+      "ms": 673,
       "error": ""
     },
     "domain-dnssec-validator": {
@@ -663,7 +655,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 122,
+      "ms": 151,
       "error": ""
     },
     "domain-documentation-platform-detector": {
@@ -671,25 +663,24 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 807,
+      "ms": 3010,
       "error": "",
       "detail": "unreachable"
     },
     "domain-ecommerce-platform": {
       "path": "/?domain=allbirds.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 6103,
-      "error": "",
-      "detail": "{\"cache_hit\":false,\"degraded\":[\"static_floor_fetch_failed\",\"render_bonus_unavailable\",\"homepage_fetch_failed\"],\"domain\":"
+      "ms": 2978,
+      "error": ""
     },
     "domain-email-deliverability-score": {
       "path": "/?domain=google.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1239,
+      "ms": 849,
       "error": ""
     },
     "domain-error-monitoring": {
@@ -697,7 +688,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 15461,
+      "ms": 14169,
       "error": ""
     },
     "domain-events-platform": {
@@ -705,25 +696,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10333,
+      "ms": 12055,
       "error": ""
     },
     "domain-experimentation-stack": {
       "path": "/?domain=optimizely.com",
-      "http": 504,
-      "state": "error",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 6844,
-      "error": "",
-      "detail": "unreachable",
-      "retried": true
+      "ms": 1844,
+      "error": ""
     },
     "domain-faq-schema": {
       "path": "/?domain=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 209,
+      "ms": 109,
       "error": ""
     },
     "domain-favicon-completeness": {
@@ -731,7 +720,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 238,
+      "ms": 4734,
       "error": ""
     },
     "domain-font-stack": {
@@ -739,7 +728,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 169,
+      "ms": 216,
       "error": ""
     },
     "domain-geo-anchor": {
@@ -747,7 +736,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 55,
+      "ms": 560,
       "error": ""
     },
     "domain-gift-card": {
@@ -755,7 +744,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 65,
+      "ms": 7807,
       "error": ""
     },
     "domain-glue-records": {
@@ -763,7 +752,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 301,
+      "ms": 388,
       "error": ""
     },
     "domain-http3-quic-detector": {
@@ -771,7 +760,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 223,
+      "ms": 122,
       "error": ""
     },
     "domain-image-alt-coverage": {
@@ -779,24 +768,24 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 191,
+      "ms": 298,
       "error": ""
     },
     "domain-integration-marketplace": {
       "path": "/?domain=intercom.com",
-      "http": 404,
-      "state": "no-data",
-      "via": "lan",
-      "ms": 410,
+      "http": 401,
+      "state": "gated",
+      "via": "edge",
+      "ms": 22177,
       "error": "",
-      "detail": "unreachable: candidate_probes_failed"
+      "detail": "<html> <head><title>401 Authorization Required</title></head> <body> <center><h1>401 Authorization Required</h1></center"
     },
     "domain-interactive-demo": {
       "path": "/?domain=navattic.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2027,
+      "ms": 3799,
       "error": ""
     },
     "domain-liveness-state": {
@@ -804,7 +793,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 48,
+      "ms": 687,
       "error": ""
     },
     "domain-martech-stack": {
@@ -812,7 +801,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 16847,
+      "ms": 2271,
       "error": ""
     },
     "domain-mobile-app-resolver": {
@@ -820,7 +809,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 769,
+      "ms": 9901,
       "error": ""
     },
     "domain-naptr-enum": {
@@ -828,7 +817,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 58,
+      "ms": 146,
       "error": ""
     },
     "domain-newsletter-platform-detector": {
@@ -836,24 +825,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 183,
+      "ms": 56,
       "error": ""
     },
     "domain-open-source-presence": {
       "path": "/?url=https://grafana.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 718,
-      "error": "",
-      "detail": "unreachable"
+      "ms": 3521,
+      "error": ""
     },
     "domain-pagination-rel": {
       "path": "/?domain=en.wikipedia.org",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 392,
+      "ms": 2119,
       "error": ""
     },
     "domain-passive-dns-history": {
@@ -861,7 +849,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1888,
+      "ms": 1811,
       "error": ""
     },
     "domain-podcast-presence": {
@@ -869,7 +857,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 499,
+      "ms": 4601,
       "error": ""
     },
     "domain-product-count": {
@@ -877,7 +865,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 559,
+      "ms": 919,
       "error": ""
     },
     "domain-ratelimit-headers": {
@@ -885,7 +873,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 97,
+      "ms": 795,
       "error": ""
     },
     "domain-rbl-reputation": {
@@ -893,7 +881,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 367,
+      "ms": 186,
       "error": ""
     },
     "domain-saas-host-mapper": {
@@ -901,7 +889,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 144,
+      "ms": 147,
       "error": ""
     },
     "domain-structured-data-rollup": {
@@ -909,7 +897,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 70,
+      "ms": 71,
       "error": ""
     },
     "domain-support-stack-detector": {
@@ -917,7 +905,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 397,
+      "ms": 71,
       "error": ""
     },
     "domain-tech-eol-flagger": {
@@ -925,7 +913,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 8094,
+      "ms": 606,
       "error": ""
     },
     "domain-third-party-fetch-map": {
@@ -933,7 +921,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1534,
+      "ms": 1481,
       "error": ""
     },
     "domain-tracker-density": {
@@ -941,7 +929,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 191,
+      "ms": 2336,
       "error": ""
     },
     "domain-trust-composite-grader": {
@@ -949,7 +937,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 122,
+      "ms": 5926,
       "error": ""
     },
     "domain-viewport-meta": {
@@ -957,7 +945,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 224,
+      "ms": 218,
       "error": ""
     },
     "domain-well-known-catalog": {
@@ -965,7 +953,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 63,
+      "ms": 722,
       "error": ""
     },
     "domain-wikidata-entity": {
@@ -973,7 +961,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 31,
+      "ms": 3493,
       "error": ""
     },
     "dtss": {
@@ -981,7 +969,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 481,
+      "ms": 3102,
       "error": ""
     },
     "email-extractor": {
@@ -989,26 +977,24 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 1546,
+      "ms": 2709,
       "error": "",
       "detail": "{\"tool\":\"go_email_extractor\",\"version\":\"1.6.49\",\"target\":\"https://example.com\",\"fetch_source\":{\"source\":\"commoncrawl\",\"a"
     },
     "email-harvester": {
       "path": "/?target=https://www.iana.org/help/contact",
-      "http": 502,
-      "state": "error",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 3062,
-      "error": "",
-      "detail": "fetch failed: fleetfetch: fallback transport (cache=cache rejected with status 400 (no X-FetchCache headers)): Get \"http",
-      "retried": true
+      "ms": 2118,
+      "error": ""
     },
     "embed-iframe-classifier": {
       "path": "/?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 96,
+      "ms": 89,
       "error": ""
     },
     "emotional-tone": {
@@ -1016,16 +1002,16 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 184,
+      "ms": 1231,
       "error": "",
-      "detail": "unreachable: blocked_target"
+      "detail": "no_data: insufficient_content"
     },
     "env-finder": {
       "path": "/?target=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 76,
+      "ms": 255,
       "error": ""
     },
     "feed-finder": {
@@ -1033,7 +1019,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 249,
+      "ms": 2046,
       "error": ""
     },
     "file-inclusion": {
@@ -1041,7 +1027,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 36,
+      "ms": 149,
       "error": ""
     },
     "firmographic-profile": {
@@ -1049,7 +1035,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10834,
+      "ms": 17716,
       "error": ""
     },
     "fleet-activity": {
@@ -1057,7 +1043,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1,
+      "ms": 2,
       "error": ""
     },
     "fleet-alertmanager": {
@@ -1065,7 +1051,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2,
+      "ms": 1,
       "error": ""
     },
     "fleet-backoff-coordinator": {
@@ -1073,7 +1059,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 9,
+      "ms": 8,
       "error": ""
     },
     "fleet-backup": {
@@ -1081,7 +1067,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 9,
+      "ms": 8,
       "error": ""
     },
     "fleet-body-redactor": {
@@ -1089,7 +1075,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 14,
+      "ms": 13,
       "error": ""
     },
     "fleet-budget-tracker": {
@@ -1113,7 +1099,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 9,
+      "ms": 11,
       "error": ""
     },
     "fleet-capabilities": {
@@ -1121,7 +1107,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 18,
+      "ms": 14,
       "error": ""
     },
     "fleet-capsule": {
@@ -1137,7 +1123,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3,
+      "ms": 9,
       "error": ""
     },
     "fleet-content-normalizer": {
@@ -1145,7 +1131,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 19,
+      "ms": 10,
       "error": ""
     },
     "fleet-counter": {
@@ -1153,7 +1139,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3,
+      "ms": 1,
       "error": ""
     },
     "fleet-diff-engine": {
@@ -1161,7 +1147,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 34,
+      "ms": 8,
       "error": ""
     },
     "fleet-dig": {
@@ -1169,7 +1155,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 6,
+      "ms": 2,
       "error": ""
     },
     "fleet-discovery": {
@@ -1177,7 +1163,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 4,
+      "ms": 1,
       "error": ""
     },
     "fleet-dns-sync": {
@@ -1185,7 +1171,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 46,
+      "ms": 9,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1194,7 +1180,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 44,
+      "ms": 20,
       "error": ""
     },
     "fleet-eventlog": {
@@ -1202,7 +1188,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 12,
+      "ms": 10,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1211,7 +1197,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 9,
+      "ms": 7,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1228,7 +1214,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 7,
+      "ms": 8,
       "error": ""
     },
     "fleet-grafana": {
@@ -1236,7 +1222,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 11,
+      "ms": 12,
       "error": ""
     },
     "fleet-grafana-staging": {
@@ -1252,7 +1238,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5,
+      "ms": 1,
       "error": ""
     },
     "fleet-har-builder": {
@@ -1260,7 +1246,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 9,
+      "ms": 14,
       "error": ""
     },
     "fleet-host-guard": {
@@ -1268,7 +1254,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 13,
+      "ms": 15,
       "error": ""
     },
     "fleet-ip": {
@@ -1276,7 +1262,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 8,
+      "ms": 7,
       "error": ""
     },
     "fleet-lock": {
@@ -1284,7 +1270,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 12,
+      "ms": 13,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1293,7 +1279,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 15,
+      "ms": 17,
       "error": ""
     },
     "fleet-md": {
@@ -1301,7 +1287,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5,
+      "ms": 4,
       "error": ""
     },
     "fleet-memory": {
@@ -1309,7 +1295,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 11,
+      "ms": 13,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1318,7 +1304,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2,
+      "ms": 6,
       "error": ""
     },
     "fleet-payload-corpus": {
@@ -1326,7 +1312,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 11,
+      "ms": 13,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1335,7 +1321,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3,
+      "ms": 4,
       "error": ""
     },
     "fleet-pipe": {
@@ -1343,7 +1329,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2,
+      "ms": 5,
       "error": ""
     },
     "fleet-pixel": {
@@ -1351,7 +1337,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2,
+      "ms": 7,
       "error": ""
     },
     "fleet-poc-curl": {
@@ -1359,7 +1345,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10,
+      "ms": 28,
       "error": ""
     },
     "fleet-port": {
@@ -1367,7 +1353,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 12,
+      "ms": 14,
       "error": ""
     },
     "fleet-preflight": {
@@ -1375,7 +1361,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 9,
+      "ms": 23,
       "error": ""
     },
     "fleet-priority-queue": {
@@ -1383,7 +1369,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 18,
+      "ms": 16,
       "error": ""
     },
     "fleet-prometheus": {
@@ -1391,7 +1377,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2,
+      "ms": 3,
       "error": ""
     },
     "fleet-pwgen": {
@@ -1399,7 +1385,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 6,
+      "ms": 2,
       "error": ""
     },
     "fleet-q": {
@@ -1407,7 +1393,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 13,
+      "ms": 2,
       "error": ""
     },
     "fleet-read": {
@@ -1415,7 +1401,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 8,
+      "ms": 3,
       "error": ""
     },
     "fleet-resolver-quorum": {
@@ -1423,7 +1409,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 18,
+      "ms": 20,
       "error": ""
     },
     "fleet-sandbox-targets": {
@@ -1431,7 +1417,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 21,
+      "ms": 18,
       "error": ""
     },
     "fleet-schema-validator": {
@@ -1439,7 +1425,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 14,
+      "ms": 20,
       "error": ""
     },
     "fleet-secrets": {
@@ -1447,7 +1433,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 8,
+      "ms": 18,
       "error": ""
     },
     "fleet-selftest-aggregator": {
@@ -1455,7 +1441,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10,
+      "ms": 23,
       "error": ""
     },
     "fleet-tail": {
@@ -1463,7 +1449,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 4,
+      "ms": 8,
       "error": ""
     },
     "fleet-target-reputation": {
@@ -1471,7 +1457,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 16,
+      "ms": 32,
       "error": ""
     },
     "fleet-tech-inferrer": {
@@ -1479,7 +1465,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 9,
+      "ms": 20,
       "error": ""
     },
     "fleet-token-ledger": {
@@ -1487,7 +1473,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 12,
+      "ms": 22,
       "error": ""
     },
     "fleet-usage-ledger": {
@@ -1495,7 +1481,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2,
+      "ms": 11,
       "error": ""
     },
     "fleet-vendor-disclosure-tracker": {
@@ -1503,7 +1489,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 8,
+      "ms": 29,
       "error": ""
     },
     "fleet-visualizer": {
@@ -1511,7 +1497,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3,
+      "ms": 34,
       "error": ""
     },
     "fleet-webhook": {
@@ -1519,7 +1505,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3,
+      "ms": 5,
       "error": ""
     },
     "fleet-webhook-verifier": {
@@ -1527,7 +1513,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 11,
+      "ms": 15,
       "error": ""
     },
     "founding-year": {
@@ -1535,25 +1521,24 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 361,
+      "ms": 2230,
       "error": "",
-      "detail": "unreachable: bad_request"
+      "detail": "unreachable: upstream_4xx"
     },
     "funding-detector": {
       "path": "/?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1342,
-      "error": "",
-      "retried": true
+      "ms": 878,
+      "error": ""
     },
     "funding-signal": {
       "path": "/?brand=OpenAI",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 136,
+      "ms": 1445,
       "error": ""
     },
     "gdpr-compliance": {
@@ -1561,7 +1546,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 12366,
+      "ms": 15446,
       "error": ""
     },
     "geo-geocode": {
@@ -1569,7 +1554,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 272,
+      "ms": 196,
       "error": ""
     },
     "geo-places": {
@@ -1577,7 +1562,7 @@
       "http": 302,
       "state": "ok",
       "via": "lan",
-      "ms": 7,
+      "ms": 5,
       "error": ""
     },
     "git-provider-api-broker": {
@@ -1585,7 +1570,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5,
+      "ms": 6,
       "error": ""
     },
     "github-app-token-broker": {
@@ -1593,7 +1578,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 7,
+      "ms": 5,
       "error": ""
     },
     "go-oauth-mapper": {
@@ -1601,7 +1586,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 17,
+      "ms": 192,
       "error": ""
     },
     "go-session-fixation": {
@@ -1609,7 +1594,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 26,
+      "ms": 23,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1618,7 +1603,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 9,
+      "ms": 82,
       "error": ""
     },
     "graphql-introspection": {
@@ -1626,7 +1611,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 27,
+      "ms": 76,
       "error": ""
     },
     "heading-outline-extractor": {
@@ -1634,7 +1619,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 13,
+      "ms": 166,
       "error": ""
     },
     "hidden-fields": {
@@ -1642,7 +1627,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2064,
+      "ms": 137,
       "error": ""
     },
     "hiring-footprint": {
@@ -1650,25 +1635,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1700,
+      "ms": 1654,
       "error": ""
     },
     "host-header": {
       "path": "/?url=https://example.com",
-      "http": 502,
-      "state": "error",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 3188,
-      "error": "",
-      "detail": "baseline failed: Get \"https://example.com\": proxyconnect tcp: dns lookup failed: lookup p.webshare.io: i/o timeout",
-      "retried": true
+      "ms": 2190,
+      "error": ""
     },
     "hsts-checker": {
       "path": "/go_hsts_checker?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 83,
+      "ms": 1768,
       "error": ""
     },
     "html-proxy": {
@@ -1676,7 +1659,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 659,
+      "ms": 705,
       "error": ""
     },
     "http-method-tester": {
@@ -1684,7 +1667,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 36,
+      "ms": 2382,
       "error": ""
     },
     "http-protocol": {
@@ -1692,7 +1675,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 208,
+      "ms": 2501,
       "error": ""
     },
     "hub-scrapetheworld-org": {
@@ -1700,7 +1683,7 @@
       "http": 302,
       "state": "ok",
       "via": "lan",
-      "ms": 31,
+      "ms": 4,
       "error": ""
     },
     "iban-bic-validator": {
@@ -1708,7 +1691,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 26,
+      "ms": 1838,
       "error": ""
     },
     "idor-finder": {
@@ -1716,7 +1699,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 60,
+      "ms": 1992,
       "error": ""
     },
     "iframe-analyzer": {
@@ -1724,16 +1707,15 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1457,
-      "error": "",
-      "retried": true
+      "ms": 4272,
+      "error": ""
     },
     "information-leakage": {
       "path": "/?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 65,
+      "ms": 1811,
       "error": ""
     },
     "infrastructure-fetch-cache": {
@@ -1741,7 +1723,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 26,
+      "ms": 23,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1750,23 +1732,25 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 71,
-      "error": ""
+      "ms": 1857,
+      "error": "",
+      "retried": true
     },
     "js-framework-version-extractor": {
       "path": "/?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 37,
-      "error": ""
+      "ms": 1618,
+      "error": "",
+      "retried": true
     },
     "js-proxy": {
       "path": "/?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3499,
+      "ms": 2994,
       "error": ""
     },
     "js-proxy-network": {
@@ -1774,7 +1758,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3354,
+      "ms": 3225,
       "error": ""
     },
     "jsbundle-routes": {
@@ -1782,7 +1766,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 15,
+      "ms": 41,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1791,7 +1775,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 18,
+      "ms": 30,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1800,23 +1784,25 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 65,
-      "error": ""
+      "ms": 176,
+      "error": "",
+      "retried": true
     },
     "jwt-debugger": {
       "path": "/?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 17,
-      "error": ""
+      "ms": 57,
+      "error": "",
+      "retried": true
     },
     "jwt-pentest": {
       "path": "/go_jwt_pentest?jwt=eyJhbGciOiJub25lIn0.eyJzdWIiOiJ0ZXN0In0.",
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 23,
+      "ms": 40,
       "error": "",
       "detail": "Forbidden"
     },
@@ -1825,7 +1811,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 71,
+      "ms": 911,
       "error": ""
     },
     "keyword-density": {
@@ -1833,7 +1819,7 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 3894,
+      "ms": 318,
       "error": "",
       "detail": "no_data: insufficient_content"
     },
@@ -1842,7 +1828,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 90,
+      "ms": 143,
       "error": ""
     },
     "leadership-extractor": {
@@ -1850,7 +1836,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 80,
+      "ms": 1224,
       "error": ""
     },
     "legal-entity": {
@@ -1858,7 +1844,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 11261,
+      "ms": 10144,
       "error": ""
     },
     "legal-identifiers": {
@@ -1866,7 +1852,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1075,
+      "ms": 1129,
       "error": ""
     },
     "license-extractor": {
@@ -1874,24 +1860,24 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 126,
+      "ms": 125,
       "error": ""
     },
     "linkedin-attributes": {
       "path": "/?url=https://www.linkedin.com/in/baditaflorin",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 860,
+      "ms": 5580,
       "error": "",
-      "detail": "LinkedIn badge attributes not found or invalid URL"
+      "retried": true
     },
     "list-extractor": {
       "path": "/?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 100,
+      "ms": 263,
       "error": ""
     },
     "loadbalancer-detect": {
@@ -1899,7 +1885,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2727,
+      "ms": 2760,
       "error": ""
     },
     "login-analyzer": {
@@ -1907,16 +1893,15 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 921,
-      "error": "",
-      "retried": true
+      "ms": 1627,
+      "error": ""
     },
     "mentoring": {
       "path": "/auth/signin",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 20,
+      "ms": 5,
       "error": ""
     },
     "menu-extractor": {
@@ -1924,7 +1909,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 23,
+      "ms": 43,
       "error": ""
     },
     "merchant-profile": {
@@ -1932,7 +1917,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 61,
+      "ms": 72,
       "error": ""
     },
     "microformats2-extractor": {
@@ -1940,7 +1925,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 38,
+      "ms": 64,
       "error": ""
     },
     "mime-trap": {
@@ -1948,7 +1933,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 822,
+      "ms": 636,
       "error": ""
     },
     "mobile-friendly": {
@@ -1956,7 +1941,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 4518,
+      "ms": 229,
       "error": ""
     },
     "nlp-extractinfo": {
@@ -1964,7 +1949,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 58,
+      "ms": 54,
       "error": ""
     },
     "node-js-proxy": {
@@ -1972,7 +1957,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 928,
+      "ms": 682,
       "error": ""
     },
     "node-proxy": {
@@ -1980,15 +1965,15 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5073,
+      "ms": 1967,
       "error": ""
     },
     "node-search-bing": {
       "path": "/?query=anthropic+claude",
       "http": 200,
       "state": "ok",
-      "via": "edge",
-      "ms": 36409,
+      "via": "lan",
+      "ms": 12816,
       "error": ""
     },
     "node-search-duck": {
@@ -1996,7 +1981,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1616,
+      "ms": 1306,
       "error": ""
     },
     "ocr-pdf": {
@@ -2004,7 +1989,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1720,
+      "ms": 3939,
       "error": ""
     },
     "ocr-pdf-express": {
@@ -2012,7 +1997,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 6350,
+      "ms": 9048,
       "error": ""
     },
     "office-locations": {
@@ -2020,7 +2005,7 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 3407,
+      "ms": 1266,
       "error": "",
       "detail": "success"
     },
@@ -2029,16 +2014,15 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 15085,
-      "error": "",
-      "retried": true
+      "ms": 1557,
+      "error": ""
     },
     "outlink-graph": {
       "path": "/?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 841,
+      "ms": 211,
       "error": ""
     },
     "page-load-metrics": {
@@ -2046,7 +2030,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3296,
+      "ms": 2665,
       "error": ""
     },
     "passive-voice-detector": {
@@ -2054,7 +2038,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 86,
+      "ms": 87,
       "error": ""
     },
     "payment-detector": {
@@ -2062,7 +2046,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1827,
+      "ms": 751,
       "error": ""
     },
     "pentest-agent-state": {
@@ -2070,7 +2054,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 8,
+      "ms": 11,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2079,7 +2063,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 17,
+      "ms": 10,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2088,7 +2072,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 26,
+      "ms": 9,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2097,7 +2081,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 4,
+      "ms": 2,
       "error": ""
     },
     "pentest-audit-log": {
@@ -2105,7 +2089,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 35,
+      "ms": 7,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2114,7 +2098,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 25,
+      "ms": 7,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2123,7 +2107,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 11,
+      "ms": 58,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2132,7 +2116,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 18,
+      "ms": 7,
       "error": ""
     },
     "pentest-cert-transparency": {
@@ -2140,7 +2124,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 11,
+      "ms": 13,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2149,7 +2133,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 12,
+      "ms": 16,
       "error": ""
     },
     "pentest-continuous-monitor": {
@@ -2157,7 +2141,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 17,
+      "ms": 23,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2166,7 +2150,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 9,
+      "ms": 25,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2175,7 +2159,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 26,
+      "ms": 35,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2184,7 +2168,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 19,
+      "ms": 29,
       "error": ""
     },
     "pentest-dedup-fingerprint": {
@@ -2200,7 +2184,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 28,
+      "ms": 19,
       "error": ""
     },
     "pentest-disclosure-policy-finder": {
@@ -2208,7 +2192,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 26,
+      "ms": 14,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2217,7 +2201,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 8,
+      "ms": 4,
       "error": ""
     },
     "pentest-favicon-hash": {
@@ -2225,7 +2209,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 22,
+      "ms": 12,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2234,7 +2218,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 25,
+      "ms": 11,
       "error": ""
     },
     "pentest-findings-store": {
@@ -2242,7 +2226,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 17,
+      "ms": 9,
       "error": ""
     },
     "pentest-github-dorks": {
@@ -2250,7 +2234,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 20,
+      "ms": 16,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2259,7 +2243,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 10,
+      "ms": 12,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2268,7 +2252,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 10,
+      "ms": 13,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2286,7 +2270,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 12,
+      "ms": 26,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2295,7 +2279,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 7,
+      "ms": 15,
       "error": ""
     },
     "pentest-notify": {
@@ -2303,7 +2287,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 10,
+      "ms": 13,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2312,7 +2296,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 27,
+      "ms": 19,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2321,7 +2305,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 24,
+      "ms": 15,
       "error": ""
     },
     "pentest-orchestrator": {
@@ -2329,7 +2313,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 12,
+      "ms": 11,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2346,7 +2330,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 10,
+      "ms": 7,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2355,7 +2339,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 14,
+      "ms": 9,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2364,7 +2348,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 9,
+      "ms": 38,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2373,7 +2357,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 11,
+      "ms": 10,
       "error": ""
     },
     "pentest-scope-guard": {
@@ -2381,7 +2365,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10,
+      "ms": 11,
       "error": ""
     },
     "pentest-screenshot": {
@@ -2398,7 +2382,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 23,
+      "ms": 9,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2407,7 +2391,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 11,
+      "ms": 13,
       "error": ""
     },
     "pentest-ssrf-prober": {
@@ -2415,7 +2399,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 12,
+      "ms": 11,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2424,7 +2408,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 11,
+      "ms": 9,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2433,7 +2417,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 11,
+      "ms": 8,
       "error": ""
     },
     "pentest-takeover-checker": {
@@ -2441,7 +2425,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 9,
+      "ms": 7,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2458,7 +2442,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 7,
+      "ms": 10,
       "error": ""
     },
     "pentest-triager-listener": {
@@ -2466,7 +2450,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 7,
+      "ms": 9,
       "error": ""
     },
     "pentest-trufflehog": {
@@ -2474,7 +2458,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 10,
+      "ms": 8,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2483,7 +2467,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 10,
+      "ms": 22,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2492,7 +2476,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 11,
+      "ms": 7,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2501,7 +2485,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 7,
+      "ms": 10,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2510,7 +2494,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 9,
+      "ms": 11,
       "error": ""
     },
     "pentest-ywh-sync": {
@@ -2518,7 +2502,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2910,
+      "ms": 3396,
       "error": ""
     },
     "phone-extractor": {
@@ -2526,43 +2510,49 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 238,
+      "ms": 115,
       "error": "",
-      "detail": "blocked_address: fleetfetch: fallback transport (cache=cache rejected with status 400 (no X-FetchCache headers)): Get \"h"
+      "detail": "no_data"
     },
     "policy-clause-extractor": {
       "path": "/?url=https://example.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 101,
-      "error": "",
-      "detail": "{\"cache_hit\":false,\"source\":\"url\",\"result\":\"no_data\",\"reason\":\"fetch_failed\",\"clauses\":[],\"summary\":{\"clause_count\":0,\"b"
+      "ms": 79,
+      "error": ""
     },
     "postmessage": {
       "path": "/go_postmessage_listener_finder?target=https://stripe.com",
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 8,
+      "ms": 11,
       "error": "",
       "detail": "Forbidden"
     },
+    "poudique": {
+      "path": "/",
+      "http": 200,
+      "state": "ok",
+      "via": "lan",
+      "ms": 5,
+      "error": ""
+    },
     "press-mentions": {
       "path": "/?target=example.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 150,
-      "error": "",
-      "detail": "unreachable"
+      "ms": 2354,
+      "error": ""
     },
     "price-range": {
       "path": "/?text=Plans+from+%249.99+to+%2499%2Fmo",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 25,
+      "ms": 23,
       "error": ""
     },
     "pricing-tier-parser": {
@@ -2570,7 +2560,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 100,
+      "ms": 102,
       "error": ""
     },
     "promo-code-detector": {
@@ -2578,7 +2568,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 15,
+      "ms": 28,
       "error": ""
     },
     "proto-pollution": {
@@ -2586,7 +2576,7 @@
       "http": 403,
       "state": "gated",
       "via": "lan",
-      "ms": 10,
+      "ms": 13,
       "error": "",
       "detail": "Forbidden"
     },
@@ -2595,7 +2585,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 711,
+      "ms": 1022,
       "error": ""
     },
     "proxy-fingerprint": {
@@ -2603,7 +2593,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2459,
+      "ms": 2021,
       "error": ""
     },
     "pwa-manifest": {
@@ -2611,7 +2601,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 13,
+      "ms": 16,
       "error": ""
     },
     "python-proxy": {
@@ -2619,7 +2609,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 782,
+      "ms": 1104,
       "error": ""
     },
     "quote-extractor": {
@@ -2627,7 +2617,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 61,
+      "ms": 70,
       "error": ""
     },
     "random-proxy": {
@@ -2635,7 +2625,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1020,
+      "ms": 936,
       "error": ""
     },
     "ratelimit-tester": {
@@ -2643,7 +2633,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 4850,
+      "ms": 4851,
       "error": ""
     },
     "readability-index": {
@@ -2651,7 +2641,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 62,
+      "ms": 198,
       "error": ""
     },
     "reading-time-estimator": {
@@ -2659,7 +2649,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 16,
+      "ms": 98,
       "error": ""
     },
     "redirect-tracer": {
@@ -2667,34 +2657,33 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 63,
+      "ms": 485,
       "error": "",
       "detail": "success"
     },
     "remote-detector": {
       "path": "/?url=gitlab.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 410,
-      "error": "",
-      "detail": "unreachable: connect_error"
+      "ms": 4202,
+      "error": ""
     },
     "revenue-model": {
       "path": "/?target=example.com",
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 99,
+      "ms": 1333,
       "error": "",
-      "detail": "unreachable"
+      "detail": "no_data"
     },
     "reverse-dns": {
       "path": "/?ip=8.8.8.8",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 87,
+      "ms": 113,
       "error": ""
     },
     "review-presence": {
@@ -2702,33 +2691,32 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 901,
+      "ms": 41,
       "error": "",
-      "detail": "{\"sources\":[],\"domain\":\"example.com\",\"version\":\"0.4.16\",\"took_ms\":877,\"degraded\":[\"fetchcache_static:fallback_direct\",\"f"
+      "detail": "{\"sources\":[],\"domain\":\"example.com\",\"version\":\"0.4.16\",\"took_ms\":17,\"degraded\":[\"fetchcache_static:hit\",\"fetchcache_ren"
     },
     "robots-analyzer": {
       "path": "/go_robots_analyzer?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 17,
+      "ms": 34,
       "error": ""
     },
     "robots-parser": {
       "path": "/?target=https://example.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 17,
-      "error": "",
-      "detail": "unreachable: blocked_address"
+      "ms": 596,
+      "error": ""
     },
     "scan-port": {
       "path": "/?host=scanme.nmap.org&profile=top10",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1058,
+      "ms": 1253,
       "error": ""
     },
     "scan-port-banner": {
@@ -2736,7 +2724,7 @@
       "http": 502,
       "state": "error",
       "via": "lan",
-      "ms": 5026,
+      "ms": 5101,
       "error": "",
       "detail": "dial scanme.nmap.org:22: dial tcp 45.33.32.156:22: i/o timeout",
       "retried": true
@@ -2746,7 +2734,7 @@
       "http": 502,
       "state": "error",
       "via": "lan",
-      "ms": 5010,
+      "ms": 5048,
       "error": "",
       "detail": "connect: dial tcp 45.33.32.156:22: i/o timeout",
       "retried": true
@@ -2756,7 +2744,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1234,
+      "ms": 327,
       "error": ""
     },
     "schema-extractor": {
@@ -2764,7 +2752,7 @@
       "http": 404,
       "state": "no-data",
       "via": "lan",
-      "ms": 35,
+      "ms": 2083,
       "error": "",
       "detail": "target could not be fetched"
     },
@@ -2773,32 +2761,33 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 628,
+      "ms": 1361,
       "error": ""
     },
     "search-duck": {
       "path": "/?query=anthropic+claude",
-      "http": 200,
-      "state": "ok",
+      "http": 409,
+      "state": "error",
       "via": "lan",
-      "ms": 1333,
-      "error": ""
+      "ms": 3117,
+      "error": "",
+      "detail": "Search completed with errors: encountered 1 error(s) during search: [captcha detected for query 'anthropic claude' [df=]",
+      "retried": true
     },
     "search-duck-go": {
       "path": "/?q=anthropic+claude",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1301,
-      "error": "",
-      "retried": true
+      "ms": 1551,
+      "error": ""
     },
     "seasonal-detector": {
       "path": "/?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1255,
+      "ms": 257,
       "error": ""
     },
     "secrets-scanner": {
@@ -2806,16 +2795,15 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1087,
-      "error": "",
-      "retried": true
+      "ms": 661,
+      "error": ""
     },
     "security-header-analyzer": {
       "path": "/?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 980,
+      "ms": 431,
       "error": ""
     },
     "security-headers": {
@@ -2823,24 +2811,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 789,
+      "ms": 844,
       "error": ""
     },
     "security-txt": {
       "path": "/go_security_txt?url=https://example.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 10,
-      "error": "",
-      "detail": "success"
+      "ms": 692,
+      "error": ""
     },
     "seo-audit": {
       "path": "/?target=stripe.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 90,
+      "ms": 93,
       "error": ""
     },
     "seo-basics": {
@@ -2848,7 +2835,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 65,
+      "ms": 318,
       "error": ""
     },
     "service-worker-detector": {
@@ -2856,7 +2843,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 60,
+      "ms": 131,
       "error": ""
     },
     "services-dashboard": {
@@ -2864,7 +2851,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2,
+      "ms": 30,
       "error": ""
     },
     "session-management": {
@@ -2872,7 +2859,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 577,
+      "ms": 720,
       "error": ""
     },
     "shipping-regions": {
@@ -2880,7 +2867,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2116,
+      "ms": 2102,
       "error": ""
     },
     "simulate-ddos": {
@@ -2896,24 +2883,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 18,
+      "ms": 2,
       "error": ""
     },
     "sitemap-finder": {
       "path": "/?url=google.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 86,
-      "error": "",
-      "detail": "{\"tool\":\"go_sitemap_finder\",\"version\":\"2.2.20\",\"target\":\"https://google.com\",\"result\":\"error\",\"reason\":\"page_fetch_faile"
+      "ms": 10158,
+      "error": ""
     },
     "smuggling-probe": {
       "path": "/go_smuggling_probe?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 179,
+      "ms": 299,
       "error": ""
     },
     "social-graph": {
@@ -2921,7 +2907,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1154,
+      "ms": 375,
       "error": ""
     },
     "social-proof-extractor": {
@@ -2929,7 +2915,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 40,
+      "ms": 91,
       "error": ""
     },
     "sourcemap-finder": {
@@ -2937,7 +2923,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 706,
+      "ms": 719,
       "error": ""
     },
     "structured-data-validator": {
@@ -2945,7 +2931,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 29,
+      "ms": 88,
       "error": ""
     },
     "subdomain-finder": {
@@ -2953,7 +2939,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 2368,
+      "ms": 2721,
       "error": ""
     },
     "subdomain-takeover": {
@@ -2961,7 +2947,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 110,
+      "ms": 142,
       "error": ""
     },
     "substack-scraper": {
@@ -2969,7 +2955,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5433,
+      "ms": 6099,
       "error": ""
     },
     "svg-icon-inventory": {
@@ -2977,7 +2963,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 30,
+      "ms": 79,
       "error": ""
     },
     "svi": {
@@ -2985,7 +2971,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 30,
+      "ms": 290,
       "error": ""
     },
     "swagger-finder": {
@@ -2993,7 +2979,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 14,
+      "ms": 20,
       "error": ""
     },
     "table-extractor": {
@@ -3001,7 +2987,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 24,
+      "ms": 26,
       "error": ""
     },
     "task-credential-broker": {
@@ -3009,7 +2995,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 10,
+      "ms": 5,
       "error": ""
     },
     "team-member-extractor": {
@@ -3017,7 +3003,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3542,
+      "ms": 4653,
       "error": ""
     },
     "team-size": {
@@ -3025,7 +3011,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 160,
+      "ms": 180,
       "error": ""
     },
     "tech-stack": {
@@ -3033,24 +3019,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1350,
+      "ms": 1492,
       "error": ""
     },
     "technology-stack": {
       "path": "/?target=https://vercel.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 59,
-      "error": "",
-      "detail": "target could not be reached"
+      "ms": 10243,
+      "error": ""
     },
     "telnet-banner": {
       "path": "/?host=towel.blinkenlights.nl&port=23",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5332,
+      "ms": 5237,
       "error": ""
     },
     "testimonial-extractor": {
@@ -3058,7 +3043,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 83,
+      "ms": 175,
       "error": ""
     },
     "tos-finder": {
@@ -3066,7 +3051,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3747,
+      "ms": 3627,
       "error": ""
     },
     "trust-decay": {
@@ -3074,7 +3059,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 171,
+      "ms": 94,
       "error": ""
     },
     "typosquat-finder": {
@@ -3082,7 +3067,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 3330,
+      "ms": 3051,
       "error": ""
     },
     "ugc-detector": {
@@ -3090,16 +3075,15 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1916,
-      "error": "",
-      "retried": true
+      "ms": 34,
+      "error": ""
     },
     "update-frequency": {
       "path": "/?target=example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 44,
+      "ms": 2344,
       "error": ""
     },
     "url-shortener": {
@@ -3107,24 +3091,23 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 73,
+      "ms": 3264,
       "error": ""
     },
     "user-demographics": {
       "path": "/?target=stripe.com",
-      "http": 404,
-      "state": "no-data",
+      "http": 200,
+      "state": "ok",
       "via": "lan",
-      "ms": 149,
-      "error": "",
-      "detail": "no_data"
+      "ms": 15042,
+      "error": ""
     },
     "utils-readcontent": {
       "path": "/?url=https://example.com",
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 128,
+      "ms": 102,
       "error": ""
     },
     "vendor-security-scorecard": {
@@ -3132,7 +3115,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 52,
+      "ms": 31,
       "error": ""
     },
     "video-content": {
@@ -3140,7 +3123,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 902,
+      "ms": 130,
       "error": ""
     },
     "voice-search": {
@@ -3148,7 +3131,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 314,
+      "ms": 327,
       "error": ""
     },
     "wayback-checker": {
@@ -3156,7 +3139,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1733,
+      "ms": 1897,
       "error": ""
     },
     "web-vitals-report": {
@@ -3164,7 +3147,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 34,
+      "ms": 13,
       "error": ""
     },
     "website-carbon": {
@@ -3172,7 +3155,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 51,
+      "ms": 2848,
       "error": ""
     },
     "websocket-analyzer": {
@@ -3180,7 +3163,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 1017,
+      "ms": 736,
       "error": ""
     },
     "wellknown-scanner": {
@@ -3188,7 +3171,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 85,
+      "ms": 24,
       "error": ""
     },
     "wp-plugins": {
@@ -3196,7 +3179,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 5682,
+      "ms": 3236,
       "error": ""
     },
     "wps": {
@@ -3204,7 +3187,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 913,
+      "ms": 912,
       "error": ""
     },
     "xss-payload": {
@@ -3212,7 +3195,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 41,
+      "ms": 60,
       "error": ""
     },
     "xss-scanner": {
@@ -3220,7 +3203,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 68,
+      "ms": 713,
       "error": ""
     },
     "zone-transfer": {
@@ -3228,7 +3211,7 @@
       "http": 200,
       "state": "ok",
       "via": "lan",
-      "ms": 6121,
+      "ms": 6124,
       "error": ""
     }
   }
