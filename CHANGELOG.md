@@ -1,3 +1,7 @@
+## 2026-12-25
+
+- fleet-version-pin-sync: 3 registry version pin(s) set to the version the service runs, which is also its repository main: `fleet-mcp-gateway` 0.5.5, `hub-scrapetheworld-org` 0.29.35, `poudique` 0.5.0.
+
 ## 2026-12-24
 
 - fleet-version-pin-sync: 4 registry version pin(s) set to the version the service runs, which is also its repository main: `fleet-dns-sync` 0.3.13, `hub-scrapetheworld-org` 0.29.34, `infrastructure-fetch-cache` 0.3.89, `site-capsule` 0.13.0.
