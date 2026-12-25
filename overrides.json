@@ -5797,7 +5797,7 @@
     "container_port": 3002,
     "description": "Microservice for Go Html Proxy",
     "env": {
-      "PROXY_SUPPLIER": "${PROXY_SUPPLIER:-webshare_direct}",
+      "PROXY_SUPPLIER": "${PROXY_SUPPLIER:-webshare_multi}",
       "FEATURE_TRACING": "true",
       "GRAPH_COLLECTOR_URL": "https://fleet-graph.0exec.com",
       "GRAPH_ENABLED": "true",

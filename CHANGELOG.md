@@ -1,5 +1,6 @@
 ## 2026-12-25
 
+- `html-proxy`: the `PROXY_SUPPLIER` fallback is now `webshare_multi`, what the service manifest already sets on every replica. The fleet-wide fallback in `host-conventions.yaml` stays `webshare_direct`.
 - fleet-version-pin-sync: 3 registry version pin(s) set to the version the service runs, which is also its repository main: `fleet-mcp-gateway` 0.5.5, `hub-scrapetheworld-org` 0.29.35, `poudique` 0.5.0.
 
 ## 2026-12-24
