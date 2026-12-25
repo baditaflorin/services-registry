@@ -1,5 +1,6 @@
 ## 2026-12-25
 
+- `pybot-go`: now served at `https://baditaflorin.github.io/pybot-go/`. `0sample.com` is not being renewed (expires 2026-12-29), so the repository dropped the custom domain (baditaflorin/pybot-go#19).
 - fleet-version-pin-sync: 3 registry version pin(s) set to the version the service runs, which is also its repository main: `cdn-detector` 1.4.9, `proxy-fingerprint` 1.4.9, `tech-stack` 1.3.16.
 - fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `hub-scrapetheworld-org` 0.29.36, `poudique` 0.6.0.
 - `html-proxy`: the `PROXY_SUPPLIER` fallback is now `webshare_multi`, what the service manifest already sets on every replica. The fleet-wide fallback in `host-conventions.yaml` stays `webshare_direct`.
