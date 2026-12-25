@@ -790,7 +790,7 @@
     "scope": "internal-only",
     "allowed_source_ips": [
       "65.108.75.123/32", "157.90.1.174/32",
-      "65.109.98.60/32", "65.109.111.32/32", "37.27.51.178/32"
+      "65.109.98.60/32", "65.109.111.32/32", "37.27.51.178/32", "78.46.14.178/32"
     ],
     "trl": 7,
     "trl_assessed_at": "2026-05-16",
@@ -1163,7 +1163,7 @@
     "mcp_ready": true,
     "mcp_tool_count": 1,
     "mcp_assessed_at": "2026-08-07T11:47:15.89009327Z",
-    "version": "1.4.6",
+    "version": "1.4.9",
     "env": {
       "GRAPH_ENABLED": "true",
       "GRAPH_COLLECTOR_URL": "https://fleet-graph.0exec.com",
@@ -4258,7 +4258,7 @@
     "trl_ceiling": 8,
     "trl_ceiling_reason": "Per-zone instance; ceiling lifts with multi-zone via parallel deployments.",
     "trl_evidence": "reconcile_runs + reconcile_actions tables, dry_run mode, /reconcile manual trigger, /runs query, /selftest with httptest-stubbed Hetzner Cloud + registry (0 mutations in dry-run, 3 POSTs in apply)",
-    "version": "0.3.12",
+    "version": "0.3.13",
     "spiffe_workload": true
   },
   "fleet-engagement-timeline": {
@@ -4574,7 +4574,7 @@
     }
   },
   "fleet-mcp-gateway": {
-    "version": "0.5.4",
+    "version": "0.5.5",
     "proxy_read_timeout": "24h",
     "description": "Aggregates fleet services' agent contracts (GET /agent.json) into one Model Context Protocol Streamable HTTP endpoint at /mcp.",
     "host_port": 18313,
@@ -5759,7 +5759,7 @@
     "trl_ceiling": null,
     "trl_ceiling_reason": null,
     "trl_evidence": ">",
-    "version": "2.2.9",
+    "version": "2.2.10",
     "coolify_app_uuid": "likwplvqrfh94dukv1bm5qt7"
   },
   "hsts-checker": {
@@ -5797,7 +5797,7 @@
     "container_port": 3002,
     "description": "Microservice for Go Html Proxy",
     "env": {
-      "PROXY_SUPPLIER": "${PROXY_SUPPLIER:-webshare_direct}",
+      "PROXY_SUPPLIER": "${PROXY_SUPPLIER:-webshare_multi}",
       "FEATURE_TRACING": "true",
       "GRAPH_COLLECTOR_URL": "https://fleet-graph.0exec.com",
       "GRAPH_ENABLED": "true",
@@ -6014,7 +6014,7 @@
     "trl": 5,
     "trl_evidence": "Real-data audit (2026-07-06 live-traffic investigation, previously unsynced to registry despite a merged fix): live traffic (~330-480 req/s aggregate) showed the shared Webshare rotating egress proxy intermittently dropping/refusing connections or failing CONNECT independent of target-origin health -- roughly half of all /fetch requests were failing 502/504 in a 30-min window. render=default (the path most of the ~220-service fleet uses via fleetfetch) was a single-hop chain with no fallback/retry, and because it runs inside a singleflight group, one bad proxy draw failed every fleet caller waiting on that URL at once -- this explains the batches-of-failures-then-batches-of-success symptom reported against sibling service go_cdn_detector. Fixed: directRenderer.Render now retries up to 3 attempts (150ms backoff) on transient transport errors, skipping SSRF/validation errors a retry can't fix; a retry on a rotate-mode proxy gets a fresh exit IP, which meaningfully improves odds of success. Bumped 0.3.13->0.3.14. trl bumped 4->5; trl_ceiling=7 -- the fix addresses the amplification/no-retry gap at the shared cache layer, but the underlying Webshare account may have a hard concurrency/RPS cap that no in-process retry can fully compensate for; needs a post-deploy live-traffic check to confirm the 502/504 rate actually dropped. See github.com/baditaflorin/go_infrastructure_fetch_cache PR #18 (merged).",
     "health_url": "https://infrastructure-fetch-cache.0exec.com/_gw_health",
-    "version": "0.3.88",
+    "version": "0.3.89",
     "trl_assessed_at": "2026-08-04",
     "trl_assessor": "claude-sonnet-5-2026-08-04-merge-registry-sync"
   },
@@ -8578,7 +8578,7 @@
     "cors": false,
     "host_port": 18343,
     "container_port": 8080,
-    "version": "0.3.0",
+    "version": "0.6.0",
     "example_path": "/",
     "placement": "pinned",
     "compose_self_managed": true,
@@ -8783,7 +8783,7 @@
     "trl_ceiling": null,
     "trl_ceiling_reason": null,
     "trl_evidence": "RFC 7230 Via header parser (multi-header, comment-aware) + RFC 7239 Forwarded.\n17-vendor signature table (Cloudflare, Akamai, CloudFront, Fastly, Vercel,\nNetlify, BunnyCDN, KeyCDN, CDN77, StackPath, Sucuri, Incapsula, Azure\nFront Door, Google, Varnish, GitHub Pages, generic CDN). Topology\nclassification (direct / reverse_proxy / forward_proxy / cdn / multi_layer).\nChain-depth inference from max(via_hops, distinct_vendors, generic_floor).\nActive X-Forwarded-For probe to detect transparent forwarding (echo,\ncache-key flip, Vary advertisement). 28 unit tests + 6 httptest end-to-end\nscenarios across canned vendor headers. SSRF-safe via go-common/safehttp.",
-    "version": "1.4.7",
+    "version": "1.4.9",
     "env": {"GRAPH_ENABLED": "true", "GRAPH_SERVICE_ID": "proxy-fingerprint", "GRAPH_COLLECTOR_URL": "https://fleet-graph.0exec.com", "XAUTH_TRUST_MODE": "shadow"},
     "mcp_ready": true,
     "mcp_tool_count": 1,
@@ -9749,7 +9749,7 @@
     "coolify_app_uuid": "f9apfdnpdg5hgsovtq3mpw64"
   },
   "site-capsule": {
-    "version": "0.12.0",
+    "version": "0.13.0",
     "container_port": 18337,
     "cpus": 2,
     "depends_on": ["apikey-service", "infrastructure-fetch-cache"],
@@ -10203,7 +10203,7 @@
     "params": [
       {"name": "target", "required": true, "type": "string", "description": "URL or hostname to fingerprint for frontend/backend technologies", "example": "https://vercel.com"}
     ],
-    "version": "1.3.14",
+    "version": "1.3.16",
     "env": {
       "GRAPH_COLLECTOR_URL": "https://fleet-graph.0exec.com",
       "GRAPH_ENABLED": "true",
@@ -11062,7 +11062,7 @@
     "cors": false,
     "description": "Self-service admin dashboard: API key issuance/list/revoke against go-apikey-service, plus routing to the SVC_* recon/search/OCR/NLP tool set.",
     "proxy_read_timeout": "120s",
-    "version": "0.29.30",
+    "version": "0.29.36",
     "env": {
       "GRAPH_ENABLED": "true",
       "GRAPH_SERVICE_ID": "hub-scrapetheworld-org",

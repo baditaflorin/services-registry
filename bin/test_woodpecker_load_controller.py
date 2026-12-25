@@ -1796,9 +1796,65 @@ class IndependentCpuBusyTests(unittest.TestCase):
             with self.assertRaises(ValueError): controller.validate_config(config)
         config = self.config(); client = FakeClient([{"id":1,"name":"builder-agent","no_schedule":False}])
         state = {"nodes":{"builder-a":{"cpu_guard_baseline":controller.cpu_guard_sample(self.metrics(80,10), 1000)}}}
-        with patch.object(controller, "fetch_text", return_value=self.metrics(85,35)), patch.object(controller.time, "time", return_value=1100), patch.object(controller, "log_event"):
+        with patch.object(controller, "fetch_text", return_value=self.metrics(85,35)), patch.object(controller.time, "time", return_value=2000), patch.object(controller, "log_event"):
             controller.run_cycle_v2(config, state, client, apply=True)
         self.assertEqual(client.changed, [(1,True)])
+
+    def late_cycle(self, state, client, now, metrics):
+        events = []
+        with patch.object(controller, "fetch_text", return_value=metrics), patch.object(controller.time, "time", return_value=now), patch.object(controller, "log_event", side_effect=lambda **fields: events.append(fields)):
+            controller.run_cycle_v2(self.config(), state, client, apply=True)
+        return events
+
+    def baseline(self, **node):
+        return {"nodes": {"builder-a": dict(node, cpu_guard_baseline=controller.cpu_guard_sample(self.metrics(80, 10), 1000))}}
+
+    def test_late_controller_cycle_closes_nothing_and_still_guards_the_next_one(self):
+        client = FakeClient([{"id": 1, "name": "builder-agent", "no_schedule": False}])
+        state = self.baseline()
+        # 240 s after the previous sample: 40 s busy, 200 s idle.
+        events = self.late_cycle(state, client, 1240, self.metrics(280, 50))
+        self.assertEqual(client.changed, [])
+        self.assertEqual([e["baseline_age_seconds"] for e in events if e["event"] == "cpu_baseline_late"], [240])
+        self.assertEqual(state["nodes"]["builder-a"]["cpu_guard_baseline"]["taken_at"], 1240)
+        self.assertEqual([e["event"] for e in self.late_cycle(state, client, 1270, self.metrics(310, 50)) if e["event"].startswith("cpu_")], [])
+        self.assertEqual(client.changed, [])
+
+    def test_late_cycle_reopens_nothing_and_keeps_the_cpu_latch(self):
+        client = FakeClient([{"id": 1, "name": "builder-agent", "no_schedule": True}])
+        state = self.baseline(managed_agent_ids=["1"], latched_breaches=["cpu_busy"], recovery_samples=5)
+        self.late_cycle(state, client, 1240, self.metrics(320, 10))
+        self.assertEqual(client.changed, [])
+        self.assertEqual(state["nodes"]["builder-a"]["recovery_samples"], 0)
+        self.assertEqual(state["nodes"]["builder-a"]["latched_breaches"], ["cpu_busy"])
+
+    def test_late_cycle_over_the_cpu_stop_level_still_counts_as_a_breach(self):
+        client = FakeClient([{"id": 1, "name": "builder-agent", "no_schedule": False}])
+        state = self.baseline(overload_samples=1)
+        self.late_cycle(state, client, 1240, self.metrics(100, 230))
+        self.assertEqual(client.changed, [(1, True)])
+
+    def test_a_gap_beyond_the_late_limit_still_fails_closed(self):
+        client = FakeClient([{"id": 1, "name": "builder-agent", "no_schedule": False}])
+        state = self.baseline()
+        limit = 90 * controller.CPU_LATE_BASELINE_FACTOR
+        events = self.late_cycle(state, client, 1000 + limit + 1, self.metrics(80 + limit, 11))
+        self.assertEqual(client.changed, [(1, True)])
+        self.assertIn("metrics_error", [e["event"] for e in events])
+
+    def test_slow_pipeline_reads_before_the_sample_close_nothing(self):
+        config = self.config()
+        client = BreakerClient([{"id": 1, "name": "builder-agent", "no_schedule": False}])
+        config["failure_breaker"] = {}
+        state = self.baseline()
+        now = [1030]
+        def slow(max_reads, max_seconds=None):
+            now[0] = 1300
+            return []
+        client.recent_workflow_errors = slow
+        with patch.object(controller, "fetch_text", side_effect=lambda url: self.metrics(340, 20)), patch.object(controller.time, "time", side_effect=lambda: now[0]), patch.object(controller, "log_event"):
+            controller.run_cycle_v2(config, state, client, apply=True)
+        self.assertEqual(client.changed, [])
 
     def test_graded_waits_for_cpu_and_complete_recovery_window(self):
         config = self.config()
@@ -1920,7 +1976,7 @@ class BreakerClient(FakeClient):
         self.lost_patches = 0  # PATCHes that never reach the server
         self.lost_responses = 0  # PATCHes that are applied but whose response never arrives
 
-    def recent_workflow_errors(self, max_reads):
+    def recent_workflow_errors(self, max_reads, max_seconds=None):
         self.reads.append(max_reads)
         if self.feed_error is not None:
             raise self.feed_error
@@ -2231,6 +2287,25 @@ class WorkflowErrorReadTests(unittest.TestCase):
         capped, calls2 = self.client_with(feed, details)
         capped.recent_workflow_errors(2)
         self.assertEqual(len([call for call in calls2 if call != "/api/user/feed"]), 2)
+
+    def test_no_pipeline_read_starts_after_the_time_budget(self):
+        feed = [{"repo_id": 1, "number": n, "status": "failure"} for n in range(1, 6)]
+        bad = {"id": 1, "agent_id": 7, "error": "boom", "finished": 120}
+        client, calls = self.client_with(feed, {f"/api/repos/1/pipelines/{n}": self.pipeline([dict(bad, id=n)]) for n in range(1, 6)})
+        clock, fast = [0.0], client._request
+
+        def slow(path, method="GET", payload=None):
+            if path != "/api/user/feed":
+                clock[0] += 10
+            return fast(path, method, payload)
+
+        client._request = slow
+        events = []
+        with patch.object(controller.time, "monotonic", side_effect=lambda: clock[0]), patch.object(controller, "log_event", side_effect=lambda **fields: events.append(fields)):
+            self.assertEqual([item["id"] for item in client.recent_workflow_errors(60, 15)], [1, 2])
+            self.assertEqual([(e["event"], e["read"], e["deferred"]) for e in events], [("breaker_read_budget_spent", 2, 3)])
+            self.assertEqual([item["id"] for item in client.recent_workflow_errors(60, 15)], [1, 2, 3, 4],
+                             "finished ones stay cached, so the budget goes to the rest")
 
     def test_one_unreadable_pipeline_is_skipped_and_retried_but_a_bad_feed_raises(self):
         feed = [{"repo_id": 1, "number": 1, "status": "failure"}, {"repo_id": 1, "number": 2, "status": "failure"}]

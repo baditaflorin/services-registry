@@ -1,5 +1,17 @@
+## 2026-12-25
+
+- `pybot-go`: now served at `https://baditaflorin.github.io/pybot-go/`. `0sample.com` is not being renewed (expires 2026-12-29), so the repository dropped the custom domain (baditaflorin/pybot-go#19).
+- fleet-version-pin-sync: 3 registry version pin(s) set to the version the service runs, which is also its repository main: `cdn-detector` 1.4.9, `proxy-fingerprint` 1.4.9, `tech-stack` 1.3.16.
+- fleet-version-pin-sync: 2 registry version pin(s) set to the version the service runs, which is also its repository main: `hub-scrapetheworld-org` 0.29.36, `poudique` 0.6.0.
+- `html-proxy`: the `PROXY_SUPPLIER` fallback is now `webshare_multi`, what the service manifest already sets on every replica. The fleet-wide fallback in `host-conventions.yaml` stays `webshare_direct`.
+- fleet-version-pin-sync: 3 registry version pin(s) set to the version the service runs, which is also its repository main: `fleet-mcp-gateway` 0.5.5, `hub-scrapetheworld-org` 0.29.35, `poudique` 0.5.0.
+
 ## 2026-12-24
 
+- fleet-version-pin-sync: 4 registry version pin(s) set to the version the service runs, which is also its repository main: `fleet-dns-sync` 0.3.13, `hub-scrapetheworld-org` 0.29.34, `infrastructure-fetch-cache` 0.3.89, `site-capsule` 0.13.0.
+- woodpecker-load-controller: a late controller cycle no longer closes every CPU-guarded slot. A slow ci.0exec made the failure breaker read up to 60 pipelines at 10 s each before the nodes were sampled, the CPU baseline aged past 90 s and about 40 slots were quarantined (four times between 01:39 and 02:57 UTC, queue at 300). A baseline up to ten times the max age now gives the average since then, which may close but never reopens; the breaker stops starting reads after `max_read_seconds` (15).
+- `apikey-service`: `78.46.14.178/32` (pve-0infer2, the address every guest on that host leaves from) added to `allowed_source_ips`, so the `infer-runtime` replicas can reach it through the gateway; on 2026-12-24 every `POST /verify` from that address was refused with 403. It is the whole host's address, so any guest there now passes the source check; requests still need a valid key.
+- fleet-version-pin-sync: 5 registry version pin(s) set to the version the service runs, which is also its repository main: `cdn-detector` 1.4.8, `host-header` 2.2.10, `hub-scrapetheworld-org` 0.29.31, `poudique` 0.4.0, `proxy-fingerprint` 1.4.8.
 - examples: services.examples.json refreshed by the nightly check (error 4, gated 49, no-data 15, ok 322, unprobed 2); 21 state change(s): `captcha-detector` error->ok, `company-size` no-data->ok, `domain-ai-bot-policy-scanner` no-data->ok, `domain-cms-version` no-data->ok, `domain-ecommerce-platform` no-data->ok, `domain-experimentation-stack` error->ok, `domain-integration-marketplace` no-data->gated, `domain-open-source-presence` no-data->ok, ....
 - examples: the nightly check verifies `random-proxy` and its four backends a second time with a key scoped to them. The full run's key lists about 390 hostnames, the gateway forwards the list, and the Python backend refuses a header line over 8190 bytes, so `random-proxy` read as `rejected` while it worked.
 

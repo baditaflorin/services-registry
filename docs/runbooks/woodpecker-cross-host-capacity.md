@@ -425,8 +425,14 @@ this guest signal alone cannot protect the entire physical server.
 Counters must be complete, nonnegative and monotonic,
 with unchanged cores/modes and a plausible rate. The interval must be between
 one second and `max_sample_age_seconds`; the max age must cover the controller
-interval. The first sample, stale/invalid telemetry or a counter reset causes
-fail-closed quarantine; a valid sample becomes the next baseline. Existing
+interval. The first sample, invalid telemetry, a counter reset or a gap longer
+than ten times `max_sample_age_seconds` causes fail-closed quarantine; a valid
+sample becomes the next baseline. A baseline between one and ten times the max
+age means the controller itself was late (slow API calls, aborted cycles): the
+average since that sample can still close slots, reopens none and keeps a
+`cpu_busy` latch, and `cpu_baseline_late` is logged. Before 2026-12-24 such a
+late cycle quarantined every guarded node at once, so a slow ci.0exec closed
+about 40 slots while 230 to 300 workflows waited. Existing
 workflows continue running. Recovery requires all configured signals to stay
 healthy for the full configured recovery window. On graded nodes CPU busy also
 limits the share, interpolated between resume and stop; it can reduce capacity
@@ -505,6 +511,7 @@ An empty object turns it on with these defaults; any key may be set, all are pos
 | `max_hold_seconds` | 7200 | upper bound of the doubling |
 | `forgive_after_seconds` | 3600 | a clean stretch after the last trip forgets the agent |
 | `max_pipeline_reads` | 60 | pipeline records read per cycle (see below) |
+| `max_read_seconds` | 15 | no new pipeline read starts after this; the rest wait for the next cycle (`breaker_read_budget_spent`) |
 
 What it does, each cycle, before the nodes are read:
 

@@ -283,6 +283,9 @@ def prometheus_samples(text: str) -> list[tuple[str, dict[str, str], float]]:
     return samples
 
 
+CPU_LATE_BASELINE_FACTOR = 10
+
+
 def cpu_guard_sample(text: str, taken_at: float) -> dict[str, Any]:
     """Strict per-core counters for the optional independent CPU admission guard."""
     counters: dict[str, dict[str, float]] = {}
@@ -857,13 +860,18 @@ class HTTPClient:
     def queue(self) -> dict[str, Any]:
         return self._request("/api/queue/info")
 
-    def recent_workflow_errors(self, max_reads: int) -> list[dict[str, Any]]:
+    def recent_workflow_errors(self, max_reads: int, max_seconds: float | None = None) -> list[dict[str, Any]]:
         """Workflows of the latest pipelines that their agent could not run (see workflow_errors).
 
         The user feed lists the 50 latest pipelines of every repository, about an hour of traffic. Only a pipeline
         that failed, errored, was killed or still runs can hold such a workflow; each is read once it has finished
         and again every cycle while it runs, at most `max_reads` per call (a black hole fails hundreds of pipelines
-        in an hour, the reads must stay bounded). A pipeline whose read fails is skipped and tried again next cycle."""
+        in an hour, the reads must stay bounded). A pipeline whose read fails is skipped and tried again next cycle.
+
+        No read starts after `max_seconds`: this runs before the nodes are sampled, and a slow server would otherwise
+        hold the whole admission cycle for up to `max_reads` request timeouts."""
+        deadline = None if max_seconds is None else time.monotonic() + max_seconds
+        deferred = 0
         feed = self._request("/api/user/feed")
         if not isinstance(feed, list):
             raise ValueError("Woodpecker feed response must be a JSON array")
@@ -884,6 +892,9 @@ class HTTPClient:
                 continue
             if reads >= max_reads:
                 continue
+            if deadline is not None and time.monotonic() >= deadline:
+                deferred += 1
+                continue
             reads += 1
             try:
                 detail = self._request(f"/api/repos/{repo_id}/pipelines/{number}")
@@ -894,6 +905,8 @@ class HTTPClient:
             kept[key] = (row.get("status") != "running", found)
             errors.extend(found)
         self._pipeline_reads = kept
+        if deferred:
+            log_event(event="breaker_read_budget_spent", read=reads, deferred=deferred, max_seconds=max_seconds)
         return errors
 
     def set_no_schedule(self, agent: dict[str, Any], value: bool) -> None:
@@ -966,6 +979,7 @@ BREAKER_DEFAULTS: dict[str, int] = {
     "max_hold_seconds": 7200,
     "forgive_after_seconds": 3600,
     "max_pipeline_reads": 60,
+    "max_read_seconds": 15,
 }
 BREAKER_KEYS = set(BREAKER_DEFAULTS) | {"enabled"}
 # A pipeline that succeeded or was cancelled before it ran cannot hold a backend error worth counting.
@@ -1114,7 +1128,8 @@ def run_failure_breaker(
     changed = False
 
     try:
-        found: list[dict[str, Any]] = client.recent_workflow_errors(settings["max_pipeline_reads"])
+        found: list[dict[str, Any]] = client.recent_workflow_errors(
+            settings["max_pipeline_reads"], settings["max_read_seconds"])
     except (OSError, ValueError) as exc:
         # Detection fails open (no new trips) but holds already set keep their timers and are still enforced.
         log_event(event="breaker_feed_error", error=str(exc))
@@ -1710,9 +1725,15 @@ def run_cycle_v2(
                 sample = cpu_guard_sample(metrics_text, current.taken_at)
                 previous_cpu = node_state.get("cpu_guard_baseline")
                 # Persist a valid baseline even when the first sample, a reset,
-                # or an expired interval requires a fail-closed warm-up cycle.
+                # or too long a gap requires a fail-closed warm-up cycle.
                 node_state["cpu_guard_baseline"] = sample
-                cpu_busy = cpu_guard_pct(sample, previous_cpu, cpu_guard["max_sample_age_seconds"])
+                # A baseline older than max_sample_age_seconds means this controller was late (slow API calls,
+                # aborted cycles), not that the node's telemetry failed: the counters still give the average since
+                # then. Past CPU_LATE_BASELINE_FACTOR times that age it is a gap, and fails closed like a first sample.
+                max_age = cpu_guard["max_sample_age_seconds"]
+                cpu_busy = cpu_guard_pct(sample, previous_cpu, max_age * CPU_LATE_BASELINE_FACTOR)
+                baseline_age = sample["taken_at"] - previous_cpu["taken_at"]
+                cpu_late = baseline_age > max_age
             backing_snapshot = None
             if backing_config is not None:
                 backing_snapshot = filesystem_snapshot(
@@ -1731,10 +1752,18 @@ def run_cycle_v2(
                 breaches = pressure.breaches
                 if cpu_busy >= cpu_guard["stop_pct"]:
                     breaches = (*breaches, "cpu_busy")
+                unrecovered = pressure.unrecovered
+                # A long average can hide how busy the host is now: it may close slots but never reopens one, and
+                # it keeps a cpu_busy latch until an on-time sample says otherwise.
+                if cpu_late or cpu_busy > cpu_guard["resume_pct"]:
+                    unrecovered = (*unrecovered, "cpu_busy")
+                if cpu_late:
+                    unrecovered = (*unrecovered, "cpu_unknown")
+                    log_event(event="cpu_baseline_late", node=name, baseline_age_seconds=round(baseline_age),
+                              cpu_pct=round(cpu_busy, 2))
                 pressure = replace(pressure, cpu_pct=cpu_busy, breaches=breaches,
-                                   recovered=pressure.recovered and cpu_busy <= cpu_guard["resume_pct"],
-                                   unrecovered=pressure.unrecovered if cpu_busy <= cpu_guard["resume_pct"]
-                                   else (*pressure.unrecovered, "cpu_busy"))
+                                   recovered=pressure.recovered and not cpu_late and cpu_busy <= cpu_guard["resume_pct"],
+                                   unrecovered=unrecovered)
             if physical_config is not None:
                 if "prometheus" in physical_config:
                     physical_pct = prometheus_physical_pct(physical_config["prometheus"], physical_config["expected_nodename"])
