@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the gateway-side selftest relay every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=fleet-selftest-gateway.service
+
+[Install]
+WantedBy=timers.target

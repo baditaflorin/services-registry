@@ -1,0 +1,15 @@
+[Unit]
+Description=Read-only selftest relay for a service reachable from the existing gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/fleet-selftest-gateway
+ExecStart=/usr/local/bin/fleet-selftest-poll --services /etc/fleet-selftest-gateway/services.json --only ${SELFTEST_GATEWAY_SERVICE} --direct-hosts ${SELFTEST_GATEWAY_UPSTREAM} --timeout 10 --concurrency 1 --relay --prom /var/lib/prometheus/node-exporter/textfile/fleet_selftest_relay.prom
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/prometheus/node-exporter/textfile

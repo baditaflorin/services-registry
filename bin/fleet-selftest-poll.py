@@ -54,15 +54,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 REGISTRY_URL = "https://raw.githubusercontent.com/baditaflorin/services-registry/main/services.json"
 MAX_BODY = 64 * 1024
+GATEWAY_SAMPLE_MAX_AGE = 15 * 60
 STATES = ("pass", "fail", "unreachable", "skip", "gated")
 SKIP_LIFECYCLE_STATUSES = {"sunset", "on_demand"}
 UA = "fleet-selftest-poll/1.0 (+services-registry)"
@@ -168,7 +170,7 @@ def fetch(url, timeout, api_key=None):
         return None, "", "%s: %s" % (type(e).__name__, e)
 
 
-def probe(svc, timeout, api_key=None, direct_hosts=()):
+def probe(svc, timeout, api_key=None, direct_hosts=(), require_identity=False):
     sid = svc.get("id") or svc.get("slug")
     t0 = time.time()
     if svc.get("served_by"):
@@ -190,10 +192,88 @@ def probe(svc, timeout, api_key=None, direct_hosts=()):
         status, body, err = fetch(url, timeout, api_key)
         via = "edge"
     state, checks = classify(status, body)
+    if require_identity and state == "pass":
+        # A wrong service or a generic HTML 200 must not become a healthy
+        # measurement from a separately configured upstream.
+        try:
+            selftest = json.loads(body)
+            if (selftest.get("service") != sid or selftest.get("ok") is not True
+                    or not selftest.get("checks") or not checks or not all(ok for _, ok in checks)):
+                raise ValueError("unverified selftest identity")
+        except (ValueError, AttributeError, TypeError):
+            state, checks, err = "unreachable", [], "gateway upstream selftest identity or result invalid"
     if not err and state == "fail":
         err = "; ".join(failing_errors(body))
     return {"id": sid, "url": url, "via": via, "http": status, "state": state, "checks": checks,
             "ms": int((time.time() - t0) * 1000), "error": err}
+
+
+def gateway_probe(svc, timeout, prometheus_url):
+    """Use a fresh fixed gateway-side probe for a service unreachable from this LAN."""
+    sid = svc.get("id") or svc.get("slug")
+    start = time.time()
+    result = {"id": sid, "url": "", "via": "gateway", "http": None, "state": "unreachable",
+              "checks": [], "ms": 0, "error": "gateway selftest evidence unavailable"}
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", sid or ""):
+        return result
+    query = (
+        'fleet_selftest_relay_poll_last_run_timestamp_seconds{job="node",host="gateway"}'
+        ' or on(__name__) '
+        '{__name__=~"fleet_selftest_relay_(service_state|check_pass)",'
+        'job="node",host="gateway",service="%s"}' % sid
+    )
+    try:
+        req = urllib.request.Request(prometheus_url.rstrip("/") + "/api/v1/query?" + urlencode({"query": query}),
+                                     headers={"User-Agent": UA, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            payload = response.read(MAX_BODY + 1)
+        if len(payload) > MAX_BODY:
+            return result
+        data = json.loads(payload)
+        if data.get("status") != "success" or data["data"]["resultType"] != "vector":
+            return result
+        rows = data["data"]["result"]
+        timestamps, states, checks = [], [], {}
+        for row in rows:
+            labels = row["metric"]
+            name = labels["__name__"]
+            if labels.get("job") != "node" or labels.get("host") != "gateway":
+                return result
+            value = float(row["value"][1])
+            if name == "fleet_selftest_relay_poll_last_run_timestamp_seconds":
+                timestamps.append(value)
+                continue
+            if labels.get("service") != sid:
+                return result
+            if name == "fleet_selftest_relay_service_state" and value == 1:
+                states.append(labels["state"])
+            elif name == "fleet_selftest_relay_check_pass" and value in (0, 1):
+                check = labels["check"]
+                if not isinstance(check, str) or not check or check in checks:
+                    return result
+                checks[check] = bool(value)
+            else:
+                return result
+        if len(timestamps) != 1 or not -60 <= start - timestamps[0] <= GATEWAY_SAMPLE_MAX_AGE:
+            result["error"] = "gateway selftest evidence stale or missing"
+            return result
+        if len(states) != 1 or states[0] not in STATES:
+            return result
+        state = states[0]
+        if state == "pass" and (not checks or not all(checks.values())):
+            return result
+        if state in ("pass", "fail"):
+            if state == "fail" and all(checks.values()):
+                checks["_overall"] = False
+            result.update(state=state, checks=sorted(checks.items()), error="")
+        elif state in ("skip", "gated"):
+            result["error"] = "gateway probe did not measure the expected selftest"
+        else:
+            result["error"] = "gateway probe could not reach the service"
+        result["ms"] = int((time.time() - start) * 1000)
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+        pass
+    return result
 
 
 def update_failures(prev, results):
@@ -211,7 +291,7 @@ def _esc(s):
     return str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
 
 
-def render_prom(results, failures, started, duration):
+def render_prom(results, failures, started, duration, relay=False):
     L = []
     add = L.append
     add("# HELP fleet_selftest_check_pass Last-observed state of a named /selftest check (1 pass, 0 fail).")
@@ -242,6 +322,9 @@ def render_prom(results, failures, started, duration):
     add("fleet_selftest_poll_duration_seconds %.1f" % duration)
     add("# TYPE fleet_selftest_poll_up gauge")
     add("fleet_selftest_poll_up 1")
+    if relay:
+        # Keep relay observations outside the alerting and accounting families.
+        L = [line.replace("fleet_selftest_", "fleet_selftest_relay_", 1) for line in L]
     return "\n".join(L) + "\n"
 
 
@@ -273,11 +356,21 @@ def main(argv=None):
                     help="file with an API key sent as X-API-Key (optional; gated services stay 'gated' without it)")
     ap.add_argument("--direct-hosts", default=os.environ.get("SELFTEST_POLL_DIRECT_HOSTS", ""),
                     help="comma-separated docker-host IPs to try, in order, for compose services (registry host_port)")
+    ap.add_argument("--gateway-services", default=os.environ.get("SELFTEST_POLL_GATEWAY_SERVICES", ""),
+                    help="comma-separated services verified only through the gateway relay")
+    ap.add_argument("--gateway-prometheus", default=os.environ.get("SELFTEST_POLL_GATEWAY_PROMETHEUS", ""),
+                    help="private Prometheus URL for fresh gateway relay evidence")
+    ap.add_argument("--relay", action="store_true", help="publish a distinct gateway relay metric namespace")
     ap.add_argument("--timeout", type=float, default=10.0)
     ap.add_argument("--concurrency", type=int, default=12)
     ap.add_argument("--only", default="", help="comma-separated service ids (debug)")
     ap.add_argument("--json", action="store_true", help="print per-service results as JSON")
     a = ap.parse_args(argv)
+    gateway_services = {sid.strip() for sid in a.gateway_services.split(",") if sid.strip()}
+    if gateway_services and (not a.gateway_prometheus or a.relay):
+        ap.error("gateway services require a Prometheus URL and cannot be relayed again")
+    if a.relay and not a.only:
+        ap.error("a relay requires an explicit --only service list")
 
     try:
         items = load_registry(a.services)
@@ -298,8 +391,13 @@ def main(argv=None):
     direct = tuple(h.strip() for h in a.direct_hosts.split(",") if h.strip())
     started = time.time()
     log("polling /selftest of %d services (timeout=%.0fs, concurrency=%d) ..." % (len(targets), a.timeout, a.concurrency))
+    def read_service(svc):
+        if (svc.get("id") or svc.get("slug")) in gateway_services:
+            return gateway_probe(svc, a.timeout, a.gateway_prometheus)
+        return probe(svc, a.timeout, api_key, direct, require_identity=a.relay)
+
     with ThreadPoolExecutor(max_workers=a.concurrency) as ex:
-        results = list(ex.map(lambda s: probe(s, a.timeout, api_key, direct), targets))
+        results = list(ex.map(read_service, targets))
     duration = time.time() - started
 
     failures = update_failures(load_state(a.state) if a.state else {}, results)
@@ -315,7 +413,7 @@ def main(argv=None):
 
     if a.prom:
         try:
-            write_atomic(a.prom, render_prom(results, failures, started, duration))
+            write_atomic(a.prom, render_prom(results, failures, started, duration, relay=a.relay))
         except OSError as e:
             log("cannot write prom textfile %s: %s" % (a.prom, e))
             return 2

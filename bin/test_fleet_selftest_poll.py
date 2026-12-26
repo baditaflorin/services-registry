@@ -3,7 +3,9 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -87,6 +89,58 @@ class SelftestPollTests(unittest.TestCase):
         r = fsp.probe(svc, 2, None, ("127.0.0.1",))
         self.assertEqual(r["via"], "edge")
         self.assertEqual(r["url"], "https://c.invalid/selftest")
+
+    def test_relay_requires_the_actual_service_identity(self):
+        svc = {"id": "ct-names", "kind": "container", "runtime": "compose", "host_port": 1,
+               "url": "https://example.test"}
+        selftest = {"service": "ct-names", "ok": True, "checks": [{"name": "store", "pass": True}]}
+        with patch.object(fsp, "fetch", return_value=(200, json.dumps(selftest), "")):
+            self.assertEqual(fsp.probe(svc, 1, None, ("127.0.0.1",), require_identity=True)["state"], "pass")
+        for payload in ("plain text", json.dumps(dict(selftest, service="wrong")),
+                        json.dumps(dict(selftest, checks=[])), GOOD):
+            with patch.object(fsp, "fetch", return_value=(200, payload, "")):
+                self.assertEqual(fsp.probe(svc, 1, None, ("127.0.0.1",), require_identity=True)["state"], "unreachable")
+
+    def test_relay_uses_separate_metrics(self):
+        result = [{"id": "ct-names", "state": "pass", "checks": [("dns", True)]}]
+        txt = fsp.render_prom(result, {}, int(time.time()), 1, relay=True)
+        self.assertIn('fleet_selftest_relay_check_pass{service="ct-names",check="dns"} 1', txt)
+        self.assertIn('fleet_selftest_relay_poll_last_run_timestamp_seconds ', txt)
+        self.assertNotIn('fleet_selftest_check_pass', txt)
+        self.assertNotIn('fleet_selftest_poll_last_run_timestamp_seconds', txt)
+
+    def test_gateway_probe_is_fresh_and_fail_closed(self):
+        prefix = "fleet_selftest_relay_"
+        def sample(metric, value, **labels):
+            return {"metric": dict(__name__=prefix+metric, job="node", host="gateway", **labels),
+                    "value": [time.time(), str(value)]}
+
+        def read(rows):
+            from io import BytesIO
+            data = {"status": "success", "data": {"resultType": "vector", "result": rows}}
+            with patch.object(fsp.urllib.request, "urlopen", return_value=BytesIO(json.dumps(data).encode())):
+                return fsp.gateway_probe({"id": "ct-names"}, 1, "http://example.test")
+        now = time.time()
+        timestamp = sample("poll_last_run_timestamp_seconds", now)
+        state = sample("service_state", 1, service="ct-names", state="pass")
+        check = sample("check_pass", 1, service="ct-names", check="ct-status")
+        result = read([timestamp, state, check])
+        self.assertEqual((result["via"], result["state"], result["checks"]),
+                         ("gateway", "pass", [("ct-status", True)]))
+        failed_state = sample("service_state", 1, service="ct-names", state="fail")
+        failed_check = sample("check_pass", 0, service="ct-names", check="ct-status")
+        result = read([timestamp, failed_state, failed_check])
+        self.assertEqual((result["state"], result["checks"]), ("fail", [("ct-status", False)]))
+        self.assertEqual(read([timestamp, failed_state])["checks"], [("_overall", False)])
+        for rows in ([state, check], [timestamp, state], [timestamp, state, check, check],
+                     [timestamp, state, failed_check], [timestamp, state, failed_state, check],
+                     [sample("poll_last_run_timestamp_seconds", now-901), state, check],
+                     [timestamp, sample("service_state", 1, service="ct-names", state="gated")],
+                     [timestamp, sample("service_state", 1, service="ct-names", state="skip")],
+                     [timestamp, state, sample("check_pass", 1, service="wrong", check="ct-status")]):
+            self.assertEqual(read(rows)["state"], "unreachable")
+        with patch.object(fsp.urllib.request, "urlopen", side_effect=TimeoutError()):
+            self.assertEqual(fsp.gateway_probe({"id": "ct-names"}, 1, "http://example.test")["state"], "unreachable")
 
     def test_failing_errors_carry_the_check_error_text(self):
         body = json.dumps({"ok": False, "checks": [{"name": "selftest", "pass": False, "err": "timeout after 5s"},
