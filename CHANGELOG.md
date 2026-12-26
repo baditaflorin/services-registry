@@ -1,5 +1,6 @@
 ## 2026-12-26
 
+- fleet-version-pin-sync: 4 registry version pin(s) set to the version the service runs, which is also its repository main: `fleet-backoff-coordinator` 0.1.7, `fleet-call-tracer` 0.1.10, `fleet-fingerprint-cache` 0.1.6, `fleet-host-guard` 0.2.10.
 - examples: services.examples.json refreshed by the nightly check (error 4, gated 48, no-data 16, ok 322, unprobed 2); 4 state change(s): `domain-integration-marketplace` gated->ok, `linkedin-attributes` ok->no-data, `node-search-duck` ok->error, `search-duck` error->ok.
 - fleet-version-pin-sync: 3 registry version pin(s) set to the version the service runs, which is also its repository main: `capture-store` 1.2.24, `hub-scrapetheworld-org` 0.29.37, `poudique` 0.6.1.
 
