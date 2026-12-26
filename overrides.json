@@ -8578,7 +8578,7 @@
     "cors": false,
     "host_port": 18343,
     "container_port": 8080,
-    "version": "0.6.0",
+    "version": "0.6.1",
     "example_path": "/",
     "placement": "pinned",
     "compose_self_managed": true,
@@ -11062,7 +11062,7 @@
     "cors": false,
     "description": "Self-service admin dashboard: API key issuance/list/revoke against go-apikey-service, plus routing to the SVC_* recon/search/OCR/NLP tool set.",
     "proxy_read_timeout": "120s",
-    "version": "0.29.36",
+    "version": "0.29.37",
     "env": {
       "GRAPH_ENABLED": "true",
       "GRAPH_SERVICE_ID": "hub-scrapetheworld-org",
@@ -11223,7 +11223,7 @@
     "trl_evidence": "Initial service release. Unit and race tests cover owner isolation, verified principal boundaries, idempotency conflicts and concurrent replay, immutable gzip objects and checksum validation, bounded compare text, metadata validation, and the console SDK receipt fixture. No production retention history or backup/restore coverage is established; the initial SQLite/filesystem backend is single-instance.",
     "trl_assessed_at": "2026-11-17",
     "trl_assessor": "codex-capture-store-2026-11-17",
-    "version": "1.2.20"
+    "version": "1.2.24"
   },
   "fleet-usage-ledger": {
     "name": "Fleet Usage Ledger",

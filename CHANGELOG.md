@@ -1,3 +1,7 @@
+## 2026-12-26
+
+- fleet-version-pin-sync: 3 registry version pin(s) set to the version the service runs, which is also its repository main: `capture-store` 1.2.24, `hub-scrapetheworld-org` 0.29.37, `poudique` 0.6.1.
+
 ## 2026-12-25
 
 - `pybot-go`: now served at `https://baditaflorin.github.io/pybot-go/`. `0sample.com` is not being renewed (expires 2026-12-29), so the repository dropped the custom domain (baditaflorin/pybot-go#19).
