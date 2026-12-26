@@ -1,5 +1,6 @@
 ## 2026-12-26
 
+- examples: services.examples.json refreshed by the nightly check (error 4, gated 48, no-data 16, ok 322, unprobed 2); 4 state change(s): `domain-integration-marketplace` gated->ok, `linkedin-attributes` ok->no-data, `node-search-duck` ok->error, `search-duck` error->ok.
 - fleet-version-pin-sync: 3 registry version pin(s) set to the version the service runs, which is also its repository main: `capture-store` 1.2.24, `hub-scrapetheworld-org` 0.29.37, `poudique` 0.6.1.
 
 ## 2026-12-25
