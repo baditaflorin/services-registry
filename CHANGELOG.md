@@ -1,5 +1,7 @@
 ## 2026-12-27
 
+- Recognize the exact native Prometheus liveness body for fleet-prometheus, while retaining strict response and service checks.
+
 - Reconcile the Hub Scrapetheworld Org registry version pin to `0.29.48`, matching verified production and origin/main commit `80dfe55`; the GHCR version manifest config digest matches the running image.
 - Reconcile the Hub Scrapetheworld Org registry version pin to `0.29.47`, matching verified production and origin/main commit `e2930b9`; the GHCR version manifest config digest matches the running image.
 
