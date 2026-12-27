@@ -1,3 +1,7 @@
+## 2026-12-27
+
+- Reconcile the Hub Scrapetheworld Org registry version pin to `0.29.47`, matching verified production and origin/main commit `e2930b9`; the GHCR version manifest config digest matches the running image.
+
 ## 2026-12-26
 
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `capture-store` 1.2.25.
