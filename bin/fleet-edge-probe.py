@@ -403,7 +403,7 @@ def curl(url: str, timeout: float, want_body: bool):
                 pass
 
 
-def health_body_ok(hbody: str) -> bool:
+def health_body_ok(hbody: str, service_id: str = "") -> bool:
     """True if a 200 /health body looks like a real app health response.
 
     JSON object: status in HEALTHY_STATUS_VALUES (case-insensitive), or
@@ -415,6 +415,8 @@ def health_body_ok(hbody: str) -> bool:
         j = json.loads(hbody)
     except ValueError:
         t = hbody.strip().lower()
+        if service_id == "fleet-prometheus" and t == "prometheus server is healthy.":
+            return True
         return t in ("ok", "healthy", "up") or t.startswith("ok")
     return isinstance(j, dict) and (
         str(j.get("status", "")).lower() in HEALTHY_STATUS_VALUES
@@ -500,7 +502,7 @@ def probe(svc: dict, args) -> dict:
     elif hcode != 200:
         add("health_status")          # 000 / 5xx / unexpected → real outage
     else:
-        if not health_body_ok(hbody):
+        if not health_body_ok(hbody, svc.get("id", "")):
             add("health_body")
     if any(fp in hbody.lower() for fp in FALLBACK_FINGERPRINTS):
         add("fallback_vhost")

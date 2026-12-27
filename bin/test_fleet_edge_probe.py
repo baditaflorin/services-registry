@@ -60,6 +60,24 @@ class HealthBodyTests(unittest.TestCase):
             self.assertFalse(fep.health_body_ok(body), repr(body))
 
 
+class FleetMonitorHealthTests(unittest.TestCase):
+    def test_prometheus_native_health_body_is_scoped_to_prometheus(self):
+        body = "Prometheus Server is Healthy.\n"
+        self.assertTrue(fep.health_body_ok(body, "fleet-prometheus"))
+        self.assertFalse(fep.health_body_ok(body, "fleet-alertmanager"))
+        self.assertFalse(fep.health_body_ok(body, "other"))
+        self.assertFalse(fep.health_body_ok("Prometheus Server is Unhealthy.", "fleet-prometheus"))
+        self.assertFalse(fep.health_body_ok("Prometheus Server is Healthy. EXTRA", "fleet-prometheus"))
+
+    def test_monitor_probe_keeps_status_and_body_failures(self):
+        prometheus = svc(id="fleet-prometheus")
+        self.assertTrue(run_probe(prometheus, (200, "Prometheus Server is Healthy.\n"))["ok"])
+        self.assertTrue(run_probe(svc(id="fleet-alertmanager"), (200, "OK"))["ok"])
+        for response in ((500, "Prometheus Server is Healthy."),
+                         (200, "Prometheus Server is Unhealthy.")):
+            self.assertTrue(run_probe(prometheus, response)["hard_fail"])
+
+
 class ProbeVerdictTests(unittest.TestCase):
     def test_ok_true_body_is_healthy(self):
         r = run_probe(svc(), (200, '{"ok":true}'))
