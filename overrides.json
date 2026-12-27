@@ -4938,14 +4938,14 @@
   },
   "fleet-prometheus": {
     "version": "0.1.13",
-    "health_url": "https://fleet-prometheus.0exec.com/-/healthy",
+    "health_url": "https://fleet-prometheus.0exec.com/health",
     "compose_service_name": "prometheus",
     "compose_skip_networks": true,
     "mem_limit": "12g"
   },
   "fleet-alertmanager": {
     "version": "0.1.13",
-    "health_url": "https://fleet-alertmanager.0exec.com/-/healthy",
+    "health_url": "https://fleet-alertmanager.0exec.com/health",
     "compose_service_name": "alertmanager",
     "compose_skip_networks": true,
     "mem_limit": "256m"
