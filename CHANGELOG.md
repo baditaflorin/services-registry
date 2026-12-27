@@ -1,6 +1,6 @@
 ## 2026-12-27
 
-- Probe the public health endpoint for fleet Prometheus and Alertmanager while retaining their native container health paths. Recognize the exact native Prometheus health response.
+- Recognize the exact native Prometheus liveness body for fleet-prometheus, while retaining strict response and service checks.
 
 - Reconcile the Hub Scrapetheworld Org registry version pin to `0.29.48`, matching verified production and origin/main commit `80dfe55`; the GHCR version manifest config digest matches the running image.
 - Reconcile the Hub Scrapetheworld Org registry version pin to `0.29.47`, matching verified production and origin/main commit `e2930b9`; the GHCR version manifest config digest matches the running image.
