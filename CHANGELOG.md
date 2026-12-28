@@ -1,3 +1,7 @@
+## 2026-12-28
+
+- fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `search-bing-go` 0.5.1.
+
 ## 2026-12-27
 
 - Probe the gateway health endpoint for fleet Prometheus and Alertmanager while retaining their native container health paths.
