@@ -1,5 +1,6 @@
 ## 2026-12-28
 
+- examples: services.examples.json refreshed by the nightly check (error 3, gated 48, no-data 15, ok 324, unprobed 2); 2 state change(s): `linkedin-attributes` no-data->ok, `node-search-duck` error->ok.
 - fleet-version-pin-sync: 1 registry version pin(s) set to the version the service runs, which is also its repository main: `search-bing-go` 0.5.1.
 
 ## 2026-12-27
