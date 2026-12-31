@@ -1,3 +1,7 @@
+## 2026-12-31
+
+- examples: services.examples.json refreshed by the nightly check (error 5, gated 48, no-data 15, ok 322, unprobed 2); 3 state change(s): `linkedin-attributes` no-data->ok, `search-duck` ok->error, `search-duck-go` ok->error.
+
 ## 2026-12-30
 
 - examples: services.examples.json refreshed by the nightly check (error 3, gated 48, no-data 16, ok 323, unprobed 2); 4 state change(s): `html-proxy` error->ok, `linkedin-attributes` ok->no-data, `node-search-duck` error->ok, `search-duck-go` error->ok.
