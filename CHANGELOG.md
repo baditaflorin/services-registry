@@ -1,3 +1,7 @@
+## 2026-12-31
+
+- fleet-version-pin-sync: a bot pull request that conflicts with `main` is closed and replaced instead of resumed for ever (#1377 held back every pin from 12-29).
+
 ## 2026-12-30
 
 - examples: services.examples.json refreshed by the nightly check (error 3, gated 48, no-data 16, ok 323, unprobed 2); 4 state change(s): `html-proxy` error->ok, `linkedin-attributes` ok->no-data, `node-search-duck` error->ok, `search-duck-go` error->ok.

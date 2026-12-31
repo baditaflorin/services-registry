@@ -22,6 +22,7 @@ What a run does (one at a time, flock in the unit; PAUSE file in the state direc
      assert services.json changed in exactly those rows and only in `version`, run the version-regression check and
      the unit tests, then branch, commit, push, open a pull request, wait for its Woodpecker statuses and merge it
      pinned to the tested head. A red CI leaves the pull request open and the run fails.
+   A pull request of this job that conflicts with main is closed and replaced by a fresh one.
 Without --apply it only reports. A node_exporter textfile (--prom) says how many pins are ok/stale/missing and when
 the last good run was.
 """
@@ -358,6 +359,22 @@ def write_prom(path, counts, applied, ok):
     tmp.replace(target)
 
 
+def close_conflicting(prs):
+    """Close this job's pull requests that conflict with main; return the others.
+
+    A conflicting one can never merge and Woodpecker starts no `pr` pipeline for it, so resuming it fails every run (2026-12-29: #1377 held back every later
+    pin). Nothing is lost: each run computes the pins again from a fresh main."""
+    rest = []
+    for pr in prs:
+        if pr.get("mergeable") != "CONFLICTING":  # UNKNOWN (GitHub still computing) is resumed as before
+            rest.append(pr)
+            continue
+        print(f"#{pr['number']} conflicts with main: closing it", file=sys.stderr)
+        run(["gh", "pr", "close", str(pr["number"]), "-R", GH_REPO, "--comment",
+             "Closed by fleet-version-pin-sync: it conflicts with main, so it can never merge. The pins are computed again on a fresh branch."])
+    return rest
+
+
 def resume_open_pr(workdir, pr, counts, a):
     """A pull request of this job is still open: a run died before it merged (CI still running, the GitHub budget gone). Do not open another on top of it: wait for CI on
     that exact head and merge it (the same gate as a fresh one), and let the next run compute what is left. A killed pipeline is restarted once per head.
@@ -423,8 +440,9 @@ def main(argv=None):
         print(f"refusing: {len(targets)} changes is more than --max-changes {a.max_changes}", file=sys.stderr)
         return 2
     open_prs = [pr for pr in json.loads(run(["gh", "pr", "list", "-R", GH_REPO, "--state", "open", "--limit", "100",
-                                             "--json", "number,headRefName,headRefOid"]).stdout)
+                                             "--json", "number,headRefName,headRefOid,mergeable"]).stdout)
                 if pr["headRefName"].startswith("bot/version-pin-sync-")]
+    open_prs = close_conflicting(open_prs)
     if open_prs:
         return resume_open_pr(wd, open_prs[0], counts, a)
     ok = False
