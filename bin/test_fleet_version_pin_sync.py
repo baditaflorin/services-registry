@@ -220,6 +220,13 @@ class TestWaitAndMergeAndResume(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 vps.wait_and_merge("/w", 7, "abc", 0)
 
+    def test_only_a_conflicting_pull_request_is_closed_the_others_are_resumed(self):
+        prs = [{"number": 1, "mergeable": "CONFLICTING"}, {"number": 2, "mergeable": "MERGEABLE"}, {"number": 3, "mergeable": "UNKNOWN"}]
+        calls = []
+        with mock.patch.object(vps, "run", lambda cmd, **kw: calls.append(cmd)):
+            self.assertEqual([p["number"] for p in vps.close_conflicting(prs)], [2, 3])
+        self.assertEqual([c[:4] for c in calls], [["gh", "pr", "close", "1"]])
+
     def test_an_open_pull_request_is_resumed_and_exit_3_means_it_could_not_be_merged(self):
         args = mock.Mock(ci_timeout=60, prom="")
         pr = {"number": 9, "headRefName": "bot/version-pin-sync-x", "headRefOid": "deadbeef"}
